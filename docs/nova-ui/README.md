@@ -30,10 +30,9 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 Entrega 1: #183 (correções) e #186 (base visual). Entrega 2: #188 (rotas com
 URL), #189 (barra de cinco, Mais, Planejar, cabeçalhos e tour) e #190 (testes
 E2E). Entrega 3: #191 (correções), #192 (Extrato) e #193 (Lançar). O Início
-ainda é o antigo. **Próximo passo:** o desenho da Entrega 4 (plano do mês e
-Início), que precisa de aprovação do usuário antes de qualquer código. Ele
-depende de duas decisões em aberto: o que "Confirmar lazer" gera e como
-converter "fatura que vence no mês" no mês de referência (seção "Plano do mês").
+ainda é o antigo. O desenho da Entrega 4 está escrito. **Próximo passo:** o usuário aprovar o
+[desenho da Entrega 4](../superpowers/specs/2026-11-17-nova-ui-entrega-4-design.md);
+em seguida, o plano do primeiro PR dela (backend do plano do mês).
 
 Cada PR segue este fluxo: um subagente desenvolve, outro testa
 e valida, outro revisa e abre o PR; com o review do Codex sem pendências e o CI
@@ -272,6 +271,8 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-17 — Entrega 3, PR 3 (Lançar), forma de pagamento inativa: na edição, a forma de pagamento que o lançamento já tem aparece como chip mesmo desativada ("Nome (inativo)", ou "Forma de pagamento (inativa)" quando a lista só traz as ativas), e tocar nela a desmarca (`metodoPagamentoId: null`); o bloco "Pago com" aparece sempre que houver forma ativa ou essa. A API aceita as duas coisas (`PATCH` mantém o mesmo vínculo inativo e aceita nulo; só vínculo novo ou alterado exige método ativo). Lançamento novo continua sem oferecer forma inativa.
 - 2026-11-17 — Entrega 3 concluída: #191, #192 e #193 mergeados e em dev
   (`v1.0.63`).
+- 2026-11-17 — O usuário respondeu as duas perguntas do plano do mês (lazer e
+  fatura que vence no mês). Desenho da Entrega 4 escrito, aguardando aprovação.
 
 ## Decisões fechadas
 
@@ -437,7 +438,9 @@ tela do passo 4.
 Ponto de atenção: "fatura que vence no mês" não é o `mes_referencia` do
 lançamento quando o vencimento cai no mês seguinte ao fechamento. No cartão de
 teste (fecha dia 25, vence dia 5), a fatura que vence em 05/11 fechou em 25/10.
-O desenho da Entrega 4 precisa definir essa conversão.
+Definido em 2026-11-17 pelo usuário: quando o vencimento é no dia do fechamento
+ou antes, a fatura que vence no mês M é a do mês de referência M−1; quando é
+depois, é a do próprio mês M.
 
 ## Ambiente para validar no navegador
 
@@ -471,13 +474,15 @@ Ao terminar, encerre os processos e rode
 
 ## Perguntas em aberto
 
-1. **O que "Confirmar lazer" gera** (Entrega 4): um lançamento por pessoa, uma
-   transferência ou só o registro do valor disponível?
-2. **Emoji do cofrinho** (Entrega 4): o emoji que a família escolhe para cada
+1. **Emoji do cofrinho** (Entrega 4): o emoji que a família escolhe para cada
    cofrinho (`cofrinhos.emoji`) continua, ou vira um seletor de ícones lucide? A
    Entrega 1 não mexe nele.
 
 Respondida em 2026-11-16, na decisão 17: biblioteca de rotas.
+Respondidas em 2026-11-17 pelo usuário: o que é o lazer (despesa da família tirada
+do saldo do mês; gasto de lazer fora do cartão sai da conta de lazer de cada um
+e não é lançado) e qual fatura vence no mês (mês de referência anterior quando o
+vencimento é no dia do fechamento ou antes). Estão no desenho da Entrega 4.
 
 Respondidas em 2026-11-15 e movidas para as decisões 13 a 16: ordem das
 entregas, tema escuro, primeira parcela e fonte.

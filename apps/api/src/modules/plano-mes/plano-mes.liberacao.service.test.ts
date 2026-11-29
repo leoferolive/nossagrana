@@ -317,6 +317,12 @@ describe('LiberacaoLazerService — liberar', () => {
     expect(erro).toMatchObject({ statusHttp: 409, code: 'CATEGORIA_LAZER_AUSENTE' });
   });
 
+  it('categoria de lazer desativada: 409 CATEGORIA_LAZER_AUSENTE, não 422', async () => {
+    c.planoMes.semearCategoriaLazer(A, LAZER, false);
+
+    await expect(liberar(c, ['ana'])).rejects.toMatchObject({ code: 'CATEGORIA_LAZER_AUSENTE' });
+  });
+
   it('pessoa de outra família ou que saiu: 422 e nenhuma outra pessoa é liberada', async () => {
     const erro = await liberar(c, ['ana', 'carla']).catch((e: unknown) => e);
 

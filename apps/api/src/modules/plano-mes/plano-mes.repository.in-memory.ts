@@ -36,7 +36,7 @@ export class InMemoryPlanoMesRepository
   private readonly modelos: Array<ModeloDoPlano & DaFamilia> = [];
   private readonly lancamentos: LancamentoDeModelo[] = [];
   private readonly membros: Array<MembroDoPlano & DaFamilia> = [];
-  private readonly categoriasLazer = new Map<string, string>();
+  private readonly categoriasLazer = new Map<string, { id: string; ativa: boolean }>();
   private readonly compras: CompraSemeada[] = [];
 
   /** As liberações vivem num repositório só, que a guarda de transações e a unidade de trabalho também usam. */
@@ -61,8 +61,8 @@ export class InMemoryPlanoMesRepository
     this.membros.push(membro);
   }
 
-  semearCategoriaLazer(familiaId: string, categoriaId: string): void {
-    this.categoriasLazer.set(familiaId, categoriaId);
+  semearCategoriaLazer(familiaId: string, categoriaId: string, ativa = true): void {
+    this.categoriasLazer.set(familiaId, { id: categoriaId, ativa });
   }
 
   semearCompra(compra: CompraSemeada): void {
@@ -101,7 +101,8 @@ export class InMemoryPlanoMesRepository
   }
 
   async buscarCategoriaLazerId(input: { familiaId: string }): Promise<string | null> {
-    return this.categoriasLazer.get(input.familiaId) ?? null;
+    const categoria = this.categoriasLazer.get(input.familiaId);
+    return categoria?.ativa ? categoria.id : null;
   }
 
   async listarComprasDeLazerNoCredito(input: {

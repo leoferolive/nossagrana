@@ -131,6 +131,15 @@ describe('plano do mês no PostgreSQL', () => {
     expect(lazer.pessoas.map((p) => p.desconto)).toEqual(['0.00', '0.00']);
   });
 
+  it('categoria de lazer desativada volta como não configurada', async () => {
+    await sql`UPDATE categorias SET ativo = false WHERE id = ${b.categoriaLazerId}`;
+
+    const { lazer } = await servico.resumo({ familiaId: b.familiaId, mes: '2026-11' });
+    await sql`UPDATE categorias SET ativo = true WHERE id = ${b.categoriaLazerId}`;
+
+    expect(lazer.categoriaLazerConfigurada).toBe(false);
+  });
+
   it('os passos somam o lançado por modelo no mês e só dos modelos ativos', async () => {
     const modelo = (nome: string, tipo: string, padrao: string, cofrinhoId: string | null = null) =>
       inserirId(

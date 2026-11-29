@@ -359,6 +359,14 @@ describe('PlanoMesService — passo 4: lazer de cada um', () => {
     ]);
   });
 
+  it('categoria de lazer desativada conta como não configurada', async () => {
+    ctx.repo.semearCategoriaLazer(A, LAZER_A, false);
+
+    const { lazer } = await ctx.servico.resumo({ familiaId: A, mes: MES });
+
+    expect(lazer.categoriaLazerConfigurada).toBe(false);
+  });
+
   it('mostra a liberação do mês com os valores de quando foi liberada', async () => {
     ctx.repo.semearLiberacao({
       familiaId: A,

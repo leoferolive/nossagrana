@@ -195,6 +195,16 @@ describe('migration 0018: modelo de origem dos lançamentos do mês (pg)', () =>
     expect(await origemDe(banco.sql, lancVizinha)).toBe(modeloVizinha);
   });
 
+  it('ignora sem erro um mes_referencia fora do formato', async () => {
+    const f = await legado();
+    await inserirModelo(banco.sql, f, 'Aluguel');
+    const malformado = await inserirLancamento(banco.sql, f, { descricao: 'Aluguel', mes: 'abc' });
+
+    await aplicarMigrations(banco.url);
+
+    expect(await origemDe(banco.sql, malformado)).toBeNull();
+  });
+
   it('rodar de novo mantém o resultado', async () => {
     const f = await legado();
     const aluguel = await inserirModelo(banco.sql, f, 'Aluguel');

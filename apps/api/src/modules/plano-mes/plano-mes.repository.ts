@@ -123,7 +123,13 @@ export class DrizzlePlanoMesRepository implements PlanoMesRepository {
     const [achada] = await this.database
       .select({ id: categorias.id })
       .from(categorias)
-      .where(and(eq(categorias.familiaId, input.familiaId), eq(categorias.papel, 'lazer')))
+      .where(
+        and(
+          eq(categorias.familiaId, input.familiaId),
+          eq(categorias.papel, 'lazer'),
+          eq(categorias.ativo, true),
+        ),
+      )
       .limit(1);
     return achada?.id ?? null;
   }

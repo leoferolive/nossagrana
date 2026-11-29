@@ -14,6 +14,8 @@
 --     datas e "atualizado_em" não mudam. Outro mês, outra família, lançamento
 --     que já tem origem e caso ambíguo (mais de um modelo, ativo ou não) ficam
 --     como estão, e aparecem como "lançados por fora" no plano do mês.
+--   - sem cast que possa falhar: "mes_referencia" malformado nunca derruba a migration (a
+--     comparação é toda em texto, e a linha malformada simplesmente não casa).
 --   - pode rodar duas vezes: depois da primeira, os ligados já têm origem e os
 --     demais continuam sem candidato único.
 --   - para desfazer: UPDATE "transacoes" SET "template_id" = NULL (as colunas
@@ -35,7 +37,7 @@ WITH candidatos AS (
 		AND NOT tr."parcelado"
 		AND NOT tr."recorrente"
 		AND tr."mes_referencia" = to_char(timezone('America/Sao_Paulo', now()), 'YYYY-MM')
-		AND tr."data" = (tr."mes_referencia" || '-01')::date
+		AND to_char(tr."data", 'YYYY-MM-DD') = tr."mes_referencia" || '-01'
 	GROUP BY tr."id"
 )
 UPDATE "transacoes" tr SET "template_id" = c."template_id"

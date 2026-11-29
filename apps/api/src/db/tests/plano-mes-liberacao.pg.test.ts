@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { BarreiraDeTeste } from '../../modules/cofrinho/cofrinho.fakes.js';
 import { AdminsFake, RelogioFixo } from '../../modules/plano-mes/plano-mes.fakes.js';
+import { LiberacaoDuplicadaError } from '../../modules/plano-mes/plano-mes.errors.js';
+import { DrizzleLiberacaoLazerRepository } from '../../modules/plano-mes/plano-mes.liberacao.repository.js';
 import { LiberacaoLazerService } from '../../modules/plano-mes/plano-mes.liberacao.service.js';
 import { DrizzlePlanoMesRepository } from '../../modules/plano-mes/plano-mes.repository.js';
 import { PlanoMesService } from '../../modules/plano-mes/plano-mes.service.js';
@@ -257,6 +259,29 @@ describe('liberação do lazer no PostgreSQL', () => {
     await servicoCom(conexaoA).desfazer({ familiaId, mes: MES, usuarioId: bia });
 
     expect(await estado(bia)).toEqual({ lib: undefined, despesas: [] });
+  });
+
+  it('sem o lock, a segunda criação bate no índice único e vira LiberacaoDuplicadaError (409)', async () => {
+    const repo = new DrizzleLiberacaoLazerRepository(drizzle(sql));
+    const nova = {
+      familiaId,
+      usuarioId: ana,
+      mesReferencia: '2027-03',
+      direito: '1.00',
+      desconto: '0.00',
+      valor: '1.00',
+      transacaoId: null,
+      liberadoPor: ana,
+    };
+    await repo.criar(nova);
+
+    const erro = await repo.criar(nova).catch((e: unknown) => e);
+
+    expect(erro).toBeInstanceOf(LiberacaoDuplicadaError);
+    expect(erro).toMatchObject({ statusHttp: 409, code: 'LIBERACAO_DUPLICADA' });
+    const [linhas] = await sql`SELECT count(*)::int AS n FROM liberacoes_lazer
+      WHERE familia_id = ${familiaId} AND mes_referencia = '2027-03'`;
+    expect(linhas?.n).toBe(1);
   });
 
   it('criarRepositoriosLiberacaoDrizzle monta os quatro repositórios sobre o mesmo executor', () => {

@@ -82,7 +82,8 @@ const Linha = ({ linha }: { linha: LinhaDoPlano }) => {
 
 const PlanoDoMes = ({ familiaId, mes }: { familiaId: string; mes: string }) => {
   const { plano, carregando, erro, recarregar } = usePlanoMes(familiaId, mes);
-  if (carregando) {
+  // O carregando só aparece na primeira carga do mês: ao recarregar, o cartão fica na tela.
+  if (carregando && !plano) {
     return (
       <p role="status" className="px-1 text-xs font-semibold text-text-dim">
         Carregando o plano...

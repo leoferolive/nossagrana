@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cofrinhoService } from '../services/cofrinho.service';
 import { coreFinanceiroService, metodoPagamentoService } from '../services/core-financeiro.service';
 import { planoMesService } from '../services/plano-mes.service';
 import { itemDoPlano, passoDoPlano, pessoaDoLazer, planoDoMes } from '../test/fabricas-plano';
+import { useTransacaoStore } from '../stores/transacao.store';
 import { renderPagina } from '../test/render-pagina';
 
 import { PlanejarPage } from './planejar-page';
@@ -229,6 +230,16 @@ describe('PlanejarPage > plano do mês', () => {
       'href',
       '/planejar/passo/contas-fixas?mes=2026-10',
     );
+  });
+
+  it('recarregar pela versão mantém o cartão na tela, sem voltar ao carregando', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    await linhaDoPlano('Receitas');
+    vi.mocked(planoMesService.obter).mockReturnValue(new Promise(() => undefined));
+    act(() => useTransacaoStore.getState().sinalizarMudanca());
+    await waitFor(() => expect(planoMesService.obter).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Carregando o plano...')).not.toBeInTheDocument();
+    expect(screen.getByText('Sobra do plano')).toBeInTheDocument();
   });
 
   it('enquanto carrega o plano, mostra o aviso', () => {

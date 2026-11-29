@@ -163,9 +163,11 @@ Pontos menores que ficaram do PR 2 da Entrega 2 (validação no navegador):
 - O seletor de família (`/familias`) não tem botão de voltar.
 - No desktop em 1280×800, Perfil e Ajuda ficam abaixo da dobra do menu lateral.
 - No Extrato, "Exportar CSV" ocupa uma linha própria.
-- Em Planejar, "Contas do mês" mostra só a quantidade de modelos: o app não
-  registra qual modelo já foi lançado no mês. A linha da fatura mostra os dias
-  de fechamento e vencimento cadastrados, sem calcular a data.
+- Em Planejar, "Contas do mês" mostrava só a quantidade de modelos: o app não
+  registrava qual modelo já foi lançado no mês (resolvido na Entrega 4: o plano
+  do mês mostra o que já foi lançado e a tela foi substituída pelos passos). A
+  linha da fatura mostra os dias de fechamento e vencimento cadastrados, sem
+  calcular a data.
 
 Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 
@@ -296,6 +298,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-29 — Entrega 4, PR 2, E2E: `apps/e2e/tests/plano-mes.spec.ts` (dois testes: lançar os passos 1 e 2 pelo "Continuar em …" e ver o passo pronto e a sobra mudarem; o endereço antigo `/planejar/contas` chega ao passo 2) e `criarTemplate` em `helpers/api-client.ts`. Nenhum spec antigo usava a tela "Contas do mês". Escritos e conferidos só por tipos e lint; ainda não rodados (a validação roda a suíte).
 - 2026-11-29 — Entrega 4, PR 2, mês no endereço: o mês do Planejar passa a vir de `/planejar?mes=AAAA-MM` (`mesOuCorrente`; sem parâmetro ou inválido vale o mês corrente, sem gravar o parâmetro). Trocar o mês na pílula substitui a entrada do histórico, então o voltar do navegador não percorre cada mês; o "Voltar" dos passos, de link direto, vai a `/planejar?mes=` do passo. Fecha a limitação anotada na tarefa dos passos.
 - 2026-11-29 — Entrega 4, PR 2, revisão: campo com valor inválido (ex.: "12,345") trava o "Lançar" e mostra a mensagem do formato ligada ao campo por `aria-describedby`, em vez de ser descartado em silêncio; `PassoDoPlanoPage` ganha `key` por passo e mês (o digitado não segue para outro passo ou mês); teste do mês do lançamento com mês diferente do corrente (RED conferido trocando por `getCurrentMonth()`).
+- 2026-11-29 — Entrega 4, PR 2, revisão (baixos): segmentos do cabeçalho de passo seguem o estado do passo no plano (posição só enquanto o plano carrega); botão "Modelos" com `min-h-11`; "Lançar" desabilitado com o motivo ligado por `aria-describedby`; o cartão do Planejar fica na tela durante a recarga pela `versao` (carregando só na primeira carga do mês); a menção a "Contas do mês" nos pontos menores da Entrega 1 aponta para a substituição.
 
 ## Decisões fechadas
 

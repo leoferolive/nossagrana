@@ -12,6 +12,7 @@ import { useLancarDoPasso } from '../hooks/use-lancar-do-passo';
 import { usePlanoMes } from '../hooks/use-plano-mes';
 import { CAMINHOS, type ChaveDoPasso } from '../routes/caminhos';
 import { useTemplateTransacaoStore } from '../stores/template-transacao.store';
+import { situacaoDosPassos } from '../utils/plano-mes';
 import { getCurrentMonth, nomeDoMes } from '../utils/date';
 import { formatBRL } from '../utils/formatting';
 import { centavosParaDecimal } from '../utils/valor-monetario';
@@ -102,7 +103,7 @@ const BotaoDeModelos = ({ onClick }: { onClick: () => void }) => (
     type="button"
     aria-label="Gerenciar modelos"
     onClick={onClick}
-    className="inline-flex items-center gap-1.5 rounded-full px-3 text-sm font-bold text-success hover:bg-accent-soft"
+    className="inline-flex items-center gap-1.5 min-h-11 rounded-full px-3 text-sm font-bold text-success hover:bg-accent-soft"
   >
     <IconConfiguracoes size={16} aria-hidden="true" />
     Modelos
@@ -171,6 +172,7 @@ export const PassoDoPlanoPage = ({ familiaId, passo, mes }: PassoDoPlanoPageProp
         numero={dados.numero}
         origem={`${CAMINHOS.planejar}?mes=${mes}`}
         acao={<BotaoDeModelos onClick={modelos.abrir} />}
+        estados={plano ? situacaoDosPassos(plano).map((s) => s.estado) : undefined}
       />
       <TemplatesGerenciarModal
         open={modelos.aberto}

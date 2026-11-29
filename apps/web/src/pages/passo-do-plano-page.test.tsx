@@ -331,6 +331,26 @@ describe('PassoDoPlanoPage > modelos', () => {
     expect(templateTransacaoService.listar).toHaveBeenCalledWith('f1');
   });
 
+  it('o botão Modelos tem alvo de 44px', async () => {
+    montar();
+    expect(screen.getByRole('button', { name: 'Gerenciar modelos' })).toHaveClass('min-h-11');
+    await campo('Luz');
+  });
+
+  it('o segmento do cabeçalho segue o estado do passo no plano, não a posição', async () => {
+    // Vendo os cofrinhos (passo 3) com as contas fixas (passo 2) ainda em andamento.
+    const { container } = montar('cofrinhos');
+    await waitFor(() =>
+      expect(screen.queryByText('Carregando o plano...')).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(container.querySelector('[data-segmento="2"]')).toHaveClass('bg-text'),
+    );
+    expect(container.querySelector('[data-segmento="1"]')).toHaveClass('bg-success');
+    // Sem modelos de cofrinho o passo 3 conta como pronto, mesmo sendo o aberto.
+    expect(container.querySelector('[data-segmento="3"]')).toHaveClass('bg-success');
+  });
+
   it('ao fechar o gerenciador, recarrega o plano', async () => {
     montar();
     await campo('Luz');

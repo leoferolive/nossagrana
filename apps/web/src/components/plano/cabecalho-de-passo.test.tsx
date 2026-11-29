@@ -4,14 +4,22 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { SondaDeRota } from '../../test/sonda-de-rota';
 
+import type { EstadoDoPasso } from '../../utils/plano-mes';
+
 import { CabecalhoDePasso } from './cabecalho-de-passo';
 
 afterEach(cleanup);
 
-const montar = (numero: 1 | 2 | 3 | 4 = 2, acao?: React.ReactNode) =>
+const montar = (numero: 1 | 2 | 3 | 4 = 2, acao?: React.ReactNode, estados?: EstadoDoPasso[]) =>
   render(
     <MemoryRouter initialEntries={['/planejar/passo/contas-fixas']}>
-      <CabecalhoDePasso titulo="Contas fixas" numero={numero} origem="/planejar" acao={acao} />
+      <CabecalhoDePasso
+        titulo="Contas fixas"
+        numero={numero}
+        origem="/planejar"
+        acao={acao}
+        estados={estados}
+      />
       <SondaDeRota />
     </MemoryRouter>,
   );
@@ -55,5 +63,15 @@ describe('CabecalhoDePasso', () => {
   it('mostra a ação à direita', () => {
     montar(1, <button type="button">Gerenciar modelos</button>);
     expect(screen.getByRole('button', { name: 'Gerenciar modelos' })).toBeInTheDocument();
+  });
+
+  it('com os estados do plano, o segmento segue o estado do passo, não a posição', () => {
+    // Vendo o passo 1, já pronto, com o 2 em andamento e os demais pendentes.
+    const { container } = montar(1, undefined, ['pronto', 'andamento', 'pendente', 'pendente']);
+    const classes = segmentos(container);
+    expect(classes[0]).toMatch(/bg-success/);
+    expect(classes[1]).toMatch(/\bbg-text\b/);
+    expect(classes[2]).toMatch(/bg-border-strong/);
+    expect(classes[3]).toMatch(/bg-border-strong/);
   });
 });

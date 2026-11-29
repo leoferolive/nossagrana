@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { EstadoDoPasso } from '../../utils/plano-mes';
 import { useNavegacao } from '../../routes/use-navegacao';
 import { IconVoltar } from '../icons';
 import { ALVO_TOQUE_CLASSES } from '../ui/campo-classes';
@@ -12,23 +13,43 @@ interface CabecalhoDePassoProps {
   origem: string;
   /** Ação à direita do título (ex.: "Gerenciar modelos"). */
   acao?: ReactNode;
+  /** Estado dos quatro passos no plano; sem ele (plano ainda carregando) vale a posição. */
+  estados?: readonly EstadoDoPasso[];
 }
 
 const TOTAL_DE_PASSOS = 4;
 
-const corDoSegmento = (segmento: number, atual: number): string => {
-  if (segmento < atual) return 'bg-success';
-  return segmento === atual ? 'bg-text' : 'bg-border-strong';
+const COR_POR_ESTADO: Record<EstadoDoPasso, string> = {
+  pronto: 'bg-success',
+  andamento: 'bg-text',
+  pendente: 'bg-border-strong',
 };
 
-/** Quatro segmentos de 4px: pronto em `success`, atual em `text`, pendente em `border-strong`. */
-const Segmentos = ({ atual }: { atual: number }) => (
+const corDoSegmento = (
+  segmento: number,
+  atual: number,
+  estados: readonly EstadoDoPasso[] | undefined,
+): string => {
+  const estado = estados?.[segmento - 1];
+  if (estado) return COR_POR_ESTADO[estado];
+  if (segmento < atual) return COR_POR_ESTADO.pronto;
+  return segmento === atual ? COR_POR_ESTADO.andamento : COR_POR_ESTADO.pendente;
+};
+
+/** Quatro segmentos de 4px: pronto em `success`, em andamento em `text`, pendente em `border-strong`. */
+const Segmentos = ({
+  atual,
+  estados,
+}: {
+  atual: number;
+  estados: readonly EstadoDoPasso[] | undefined;
+}) => (
   <div aria-hidden="true" className="flex gap-1.5 px-4 pb-3">
     {Array.from({ length: TOTAL_DE_PASSOS }, (_, indice) => indice + 1).map((segmento) => (
       <span
         key={segmento}
         data-segmento={segmento}
-        className={`h-1 flex-1 rounded-full ${corDoSegmento(segmento, atual)}`}
+        className={`h-1 flex-1 rounded-full ${corDoSegmento(segmento, atual, estados)}`}
       />
     ))}
   </div>
@@ -39,7 +60,13 @@ const Segmentos = ({ atual }: { atual: number }) => (
  * quatro segmentos de progresso. O voltar retorna à tela anterior do app, ou à origem do mapa
  * quando a tela foi aberta por link direto.
  */
-export const CabecalhoDePasso = ({ titulo, numero, origem, acao }: CabecalhoDePassoProps) => {
+export const CabecalhoDePasso = ({
+  titulo,
+  numero,
+  origem,
+  acao,
+  estados,
+}: CabecalhoDePassoProps) => {
   const { voltarPara } = useNavegacao();
   return (
     <header>
@@ -62,7 +89,7 @@ export const CabecalhoDePasso = ({ titulo, numero, origem, acao }: CabecalhoDePa
         </div>
         {acao && <div className="shrink-0 pr-3">{acao}</div>}
       </div>
-      <Segmentos atual={numero} />
+      <Segmentos atual={numero} estados={estados} />
     </header>
   );
 };

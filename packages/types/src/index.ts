@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { valorMonetarioSchema } from './valor-monetario.js';
+
 export const familyRoleSchema = z.enum(['admin', 'membro']);
 export type FamilyRole = z.infer<typeof familyRoleSchema>;
 
@@ -426,7 +428,7 @@ const lazerExcludentes = (v: { lazerDeUsuarioId?: string | null; lazerDaFamilia?
 export const transacaoCreateRequestSchema = z
   .object({
     tipo: transacaoTipoSchema,
-    valor: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Valor inválido'),
+    valor: valorMonetarioSchema,
     categoriaId: z.guid(),
     descricao: z.string().trim().optional().nullable(),
     data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve ser YYYY-MM-DD'),
@@ -474,7 +476,7 @@ export type TransacaoResponse = z.infer<typeof transacaoResponseSchema>;
 export const transacaoUpdateRequestSchema = z
   .object({
     tipo: transacaoTipoSchema,
-    valor: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Valor inválido'),
+    valor: valorMonetarioSchema,
     categoriaId: z.guid(),
     descricao: z.string().trim().optional().nullable(),
     data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

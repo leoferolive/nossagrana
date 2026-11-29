@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { valorMonetarioSchema } from './valor-monetario.js';
+
 /** Mês no formato AAAA-MM. */
 const mesSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês no formato AAAA-MM');
 
@@ -86,10 +88,8 @@ export type PlanoMes = z.infer<typeof planoMesSchema>;
 export const planoMesResponseSchema = z.object({ data: planoMesSchema });
 export type PlanoMesResponse = z.infer<typeof planoMesResponseSchema>;
 
-/** Direito de lazer: decimal não negativo com até 2 casas, cabe em `numeric(14,2)`. */
-const direitoSchema = z
-  .string()
-  .regex(/^\d{1,12}(\.\d{1,2})?$/, 'Valor inválido: use decimal não negativo, ex.: 500.00');
+/** Direito de lazer: mesma faixa do conversor de centavos (até 10 dígitos inteiros). */
+const direitoSchema = valorMonetarioSchema;
 
 export const planoMesUsuarioParamsSchema = z.object({ usuarioId: z.guid() });
 export type PlanoMesUsuarioParams = z.infer<typeof planoMesUsuarioParamsSchema>;

@@ -109,6 +109,40 @@ describe('/api/plano-mes — direito e liberação do lazer', () => {
     expect(pessoa.direito).toBe('200.00');
   });
 
+  it('o limite de dígitos é o do conversor: 11 dígitos inteiros dão 400, 10 são aceitos', async () => {
+    const recusado = await definirDireito(admin, membroId, '10000000000.00');
+    const aceito = await definirDireito(admin, membroId, '9999999999.99');
+
+    expect(recusado.statusCode).toBe(400);
+    expect(recusado.body).toContain('10000000000.00');
+    expect(aceito.statusCode).toBe(200);
+    expect(aceito.json().data.direito).toBe('9999999999.99');
+    await definirDireito(admin, membroId, '200.00');
+  });
+
+  it('transação e modelo recusam mais dígitos do que o conversor do plano suporta', async () => {
+    const payload = {
+      tipo: 'despesa',
+      valor: '10000000000.00',
+      categoriaId: await categoriaLazer(),
+      data: `${mes}-10`,
+    };
+    const transacao = await app.inject({
+      method: 'POST',
+      url: '/api/transacoes',
+      headers: admin,
+      payload,
+    });
+    const modelo = await app.inject({
+      method: 'POST',
+      url: '/api/templates-transacao',
+      headers: admin,
+      payload: { nome: 'Enorme', tipo: 'despesa', valorPadrao: '10000000000.00' },
+    });
+
+    expect([transacao.statusCode, modelo.statusCode]).toEqual([400, 400]);
+  });
+
   it.each(['-1', 'abc', '1.234', ''])('valor inválido "%s": 400', async (valor) => {
     expect((await definirDireito(admin, membroId, valor)).statusCode).toBe(400);
   });

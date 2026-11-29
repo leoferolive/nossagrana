@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { valorMonetarioSchema } from './valor-monetario.js';
+
 // --- Entity ---
 export const templateTransacaoSchema = z.object({
   id: z.guid(),
@@ -39,11 +41,7 @@ export const templateTransacaoCreateRequestSchema = z.object({
   categoriaId: z.guid().nullable().optional(),
   metodoPagamentoId: z.guid().nullable().optional(),
   cofrinhoId: z.guid().nullable().optional(),
-  valorPadrao: z
-    .string()
-    .regex(/^\d+(\.\d{1,2})?$/)
-    .nullable()
-    .optional(),
+  valorPadrao: valorMonetarioSchema.nullable().optional(),
   ordem: z.number().int().min(0).optional().default(0),
 });
 export type TemplateTransacaoCreateRequest = z.infer<typeof templateTransacaoCreateRequestSchema>;
@@ -59,11 +57,7 @@ export const templateTransacaoUpdateRequestSchema = z.object({
   categoriaId: z.guid().nullable().optional(),
   metodoPagamentoId: z.guid().nullable().optional(),
   cofrinhoId: z.guid().nullable().optional(),
-  valorPadrao: z
-    .string()
-    .regex(/^\d+(\.\d{1,2})?$/)
-    .nullable()
-    .optional(),
+  valorPadrao: valorMonetarioSchema.nullable().optional(),
   ordem: z.number().int().min(0).optional(),
 });
 export type TemplateTransacaoUpdateRequest = z.infer<typeof templateTransacaoUpdateRequestSchema>;
@@ -79,7 +73,7 @@ export const templateTransacaoDeleteParamsSchema = z.object({
 // --- Aplicar request ---
 export const templateTransacaoAplicarItemSchema = z.object({
   templateId: z.guid(),
-  valor: z.string().regex(/^\d+(\.\d{1,2})?$/),
+  valor: valorMonetarioSchema,
 });
 
 export const templateTransacaoAplicarRequestSchema = z.object({

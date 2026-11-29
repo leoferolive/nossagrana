@@ -1,4 +1,5 @@
 import {
+  CATEGORIA_PADRAO_LAZER,
   CATEGORIA_SISTEMA_COFRINHO,
   CATEGORIAS_PADRAO_DESPESA,
   CATEGORIAS_PADRAO_RECEITA,
@@ -128,6 +129,8 @@ export class FamiliaService {
             nome,
             tipo: 'despesa',
             criadoPor: input.usuarioId,
+            // O plano do mês acha a categoria de lazer pelo papel, não pelo nome.
+            ...(nome === CATEGORIA_PADRAO_LAZER ? { papel: 'lazer' as const } : {}),
           }),
         ),
       ]);

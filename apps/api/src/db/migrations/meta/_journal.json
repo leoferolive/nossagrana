@@ -113,6 +113,27 @@
       "when": 1794884121990,
       "tag": "0015_orcamento_vigencia_unica",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795987337710,
+      "tag": "0016_plano_mes_colunas",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795987610644,
+      "tag": "0017_categoria_lazer_papel",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795987621592,
+      "tag": "0018_template_origem_lancamentos",
+      "breakpoints": true
     }
   ]
 }

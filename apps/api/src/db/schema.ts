@@ -53,11 +53,14 @@ export const usuarioFamilia = pgTable(
       .references(() => familias.id),
     role: usuarioFamiliaRole('role').notNull().default('membro'),
     dataEntrada: timestamp('data_entrada', { withTimezone: true }).defaultNow().notNull(),
+    // Direito de lazer mensal da pessoa nesta família (plano do mês, Entrega 4).
+    direitoLazer: numeric('direito_lazer', { precision: 14, scale: 2 }).notNull().default('0'),
   },
   (table) => [
     primaryKey({
       columns: [table.usuarioId, table.familiaId],
     }),
+    check('usuario_familia_direito_lazer_nao_negativo', sql`${table.direitoLazer} >= 0`),
   ],
 );
 
@@ -111,12 +114,21 @@ export const categorias = pgTable(
     tipo: categoriaTipo('tipo').notNull(),
     ativo: boolean('ativo').notNull().default(true),
     sistema: boolean('sistema').notNull().default(false),
+    // Papel da categoria no plano do mês: marca a categoria de lazer pelo papel,
+    // não pelo nome (renomear não a perde). No máximo uma por família.
+    papel: text('papel'),
     criadoPor: uuid('criado_por')
       .notNull()
       .references(() => users.id),
     criadoEm: timestamp('criado_em', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [unique('categorias_id_familia_id_unique').on(table.id, table.familiaId)],
+  (table) => [
+    unique('categorias_id_familia_id_unique').on(table.id, table.familiaId),
+    check('categorias_papel_valido', sql`${table.papel} IN ('lazer')`),
+    uniqueIndex('categorias_papel_lazer_uq')
+      .on(table.familiaId)
+      .where(sql`${table.papel} = 'lazer'`),
+  ],
 );
 
 export const metodoPagamentoTipo = pgEnum('metodo_pagamento_tipo', [
@@ -180,11 +192,24 @@ export const transacoes = pgTable(
     valorParcela: numeric('valor_parcela', { precision: 14, scale: 2 }),
     transacaoPaiId: uuid('transacao_pai_id'),
     cofrinhoId: uuid('cofrinho_id'),
+    // De quem é um gasto de lazer: uma pessoa da família, ou "da família" (não
+    // desconta de ninguém). Sem nenhum dos dois, vale quem lançou.
+    // Referência simples a users (não a usuario_familia): quem sai da família não
+    // pode apagar nem reatribuir o gasto dele; ser membro é validado na escrita.
+    lazerDeUsuarioId: uuid('lazer_de_usuario_id').references(() => users.id),
+    lazerDaFamilia: boolean('lazer_da_familia').notNull().default(false),
+    // Modelo de lançamento que originou este lançamento (plano do mês).
+    templateId: uuid('template_id'),
     criadoEm: timestamp('criado_em', { withTimezone: true }).defaultNow().notNull(),
     atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('transacoes_familia_id_idx').on(table.familiaId),
+    index('transacoes_template_id_idx').on(table.templateId),
+    check(
+      'transacoes_lazer_dono_exclusivo',
+      sql`NOT (${table.lazerDaFamilia} AND ${table.lazerDeUsuarioId} IS NOT NULL)`,
+    ),
     index('transacoes_mes_referencia_idx').on(table.mesReferencia),
     index('transacoes_usuario_registrou_id_idx').on(table.usuarioRegistrouId),
     index('transacoes_categoria_id_idx').on(table.categoriaId),
@@ -215,6 +240,13 @@ export const transacoes = pgTable(
       name: 'transacoes_transacao_pai_familia_fk',
       columns: [table.transacaoPaiId, table.familiaId],
       foreignColumns: [table.id, table.familiaId],
+    }).onDelete('set null'),
+    // Na migration o SET NULL é restrito a template_id (familia_id é NOT NULL);
+    // o Drizzle não expressa a lista de colunas.
+    foreignKey({
+      name: 'transacoes_template_familia_fk',
+      columns: [table.templateId, table.familiaId],
+      foreignColumns: [templatesTransacao.id, templatesTransacao.familiaId],
     }).onDelete('set null'),
   ],
 );
@@ -432,6 +464,7 @@ export const templatesTransacao = pgTable(
   },
   (table) => [
     index('idx_templates_transacao_familia_id').on(table.familiaId),
+    unique('templates_transacao_id_familia_id_unique').on(table.id, table.familiaId),
     uniqueIndex('uq_templates_transacao_familia_nome_tipo')
       .on(table.familiaId, table.nome, table.tipo)
       .where(eq(table.ativo, true)),
@@ -449,6 +482,52 @@ export const templatesTransacao = pgTable(
       name: 'templates_transacao_cofrinho_familia_fk',
       columns: [table.cofrinhoId, table.familiaId],
       foreignColumns: [cofrinhos.id, cofrinhos.familiaId],
+    }),
+  ],
+);
+
+/**
+ * Liberação do lazer do mês (plano do mês): uma por família + pessoa + mês.
+ * `direito`, `desconto` e `valor` guardam o que valia quando foi liberada;
+ * `transacao_id` é a despesa lançada (nula quando o disponível era zero).
+ */
+export const liberacoesLazer = pgTable(
+  'liberacoes_lazer',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    familiaId: uuid('familia_id')
+      .notNull()
+      .references(() => familias.id),
+    // Referência simples a users: o histórico da liberação sobrevive a quem sai
+    // da família (remover membro apaga só a linha de usuario_familia).
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => users.id),
+    mesReferencia: text('mes_referencia').notNull(),
+    direito: numeric('direito', { precision: 14, scale: 2 }).notNull(),
+    desconto: numeric('desconto', { precision: 14, scale: 2 }).notNull(),
+    valor: numeric('valor', { precision: 14, scale: 2 }).notNull(),
+    transacaoId: uuid('transacao_id'),
+    liberadoPor: uuid('liberado_por')
+      .notNull()
+      .references(() => users.id),
+    liberadoEm: timestamp('liberado_em', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('liberacoes_lazer_familia_usuario_mes_uq').on(
+      table.familiaId,
+      table.usuarioId,
+      table.mesReferencia,
+    ),
+    index('liberacoes_lazer_transacao_id_idx').on(table.transacaoId),
+    check(
+      'liberacoes_lazer_valores_nao_negativos',
+      sql`${table.direito} >= 0 AND ${table.desconto} >= 0 AND ${table.valor} >= 0`,
+    ),
+    foreignKey({
+      name: 'liberacoes_lazer_transacao_familia_fk',
+      columns: [table.transacaoId, table.familiaId],
+      foreignColumns: [transacoes.id, transacoes.familiaId],
     }),
   ],
 );

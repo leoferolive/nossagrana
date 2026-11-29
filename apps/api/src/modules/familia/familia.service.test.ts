@@ -59,6 +59,18 @@ describe('FamiliaService', () => {
     expect(cofrinho?.sistema).toBe(true);
   });
 
+  it('marca a categoria "Lazer" da família nova com o papel de lazer', async () => {
+    const familiaRepository = buildRepository();
+    const categoriaRepository = new InMemoryCategoriaRepository();
+    const service = new FamiliaService(familiaRepository, categoriaRepository);
+
+    await service.create({ nome: 'Familia Teste', usuarioId: 'u1' });
+
+    const categorias = await categoriaRepository.listByFamiliaId({ familiaId: 'f1' });
+    const comPapel = categorias.filter((c) => c.papel === 'lazer');
+    expect(comPapel.map((c) => `${c.nome}:${c.tipo}`)).toEqual(['Lazer:despesa']);
+  });
+
   it('seeds default templates when creating a family', async () => {
     const familiaRepository = buildRepository();
     const categoriaRepository = new InMemoryCategoriaRepository();

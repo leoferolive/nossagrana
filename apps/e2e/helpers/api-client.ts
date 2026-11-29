@@ -127,6 +127,13 @@ interface MetodoPagamentoInput {
   dataVencimento?: number | null;
 }
 
+interface TemplateInput {
+  nome: string;
+  tipo: 'receita' | 'despesa';
+  categoriaId: string;
+  valorPadrao?: string | null;
+}
+
 interface TransacaoInput {
   tipo: 'receita' | 'despesa';
   valor: string;
@@ -302,6 +309,24 @@ export async function criarMetodoPagamento(
     body: data,
   });
   return response.metodoPagamento;
+}
+
+/**
+ * POST /templates-transacao
+ * Cria um modelo de lançamento (receita ou conta fixa) da família. Sem cofrinho, o modelo
+ * precisa de categoria. Requires a valid access token and an active familia context.
+ */
+export async function criarTemplate(
+  token: string,
+  familiaId: string,
+  data: TemplateInput,
+): Promise<{ id: string; nome: string }> {
+  const response = await request<{ template: { id: string; nome: string } }>(
+    'POST',
+    '/api/templates-transacao',
+    { token, familiaId, body: data },
+  );
+  return response.template;
 }
 
 /**

@@ -1,7 +1,7 @@
 # E2E (Playwright)
 
-Os testes E2E não rodam no CI: rodam à mão, contra um ambiente isolado. São 32 testes em seis
-specs (`tests/`), 34 rodando, nenhum em `test.fixme`: `auth`, `onboarding`, `familia`, `transacoes`, `orcamento` e `relatorios`.
+Os testes E2E não rodam no CI: rodam à mão, contra um ambiente isolado. São 36 testes em sete
+specs (`tests/`), nenhum em `test.fixme`: `auth`, `onboarding`, `familia`, `transacoes`, `orcamento`, `relatorios` e `plano-mes`.
 
 ## Subir o ambiente
 
@@ -45,8 +45,8 @@ Estourar o limite devolve 429 com a mensagem "Muitas tentativas…" e o cabeçal
 
 Cada teste é independente e cria o próprio usuário, então gasta **1 cadastro e 1 login**. Os
 testes de família criam um segundo usuário (mais 1 cadastro e 1 login), e os de `auth` que passam
-pelos formulários gastam as vagas deles. Uma execução completa mede 30 cadastros, 32 logins e 30
-refreshes (cerca de 600 requisições no total), o que, a 3 cadastros por minuto, dá no mínimo
+pelos formulários gastam as vagas deles. Uma execução completa faz cerca de 32 cadastros, 34 logins e 32
+refreshes (cerca de 650 requisições no total; os dois testes de `plano-mes` ainda não foram medidos), o que, a 3 cadastros por minuto, dá no mínimo
 9 minutos; na prática, cerca de 10. Sem 429 nem 500.
 
 Como o ritmo é cumprido:

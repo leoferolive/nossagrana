@@ -1,0 +1,113 @@
+import type {
+  CompraDeLazer,
+  LancadoDoModelo,
+  LiberacaoDoMes,
+  MembroDoPlano,
+  ModeloDoPlano,
+  PlanoMesRepository,
+} from './plano-mes.types.js';
+import { paraCentavos, deCentavos } from '../cofrinho/cofrinho.centavos.js';
+
+interface DaFamilia {
+  familiaId: string;
+}
+
+/** Lançamento ligado a um modelo, como o repositório o enxerga. */
+export interface LancamentoDeModelo extends DaFamilia {
+  templateId: string;
+  mesReferencia: string;
+  valor: string;
+}
+
+/** Compra de lazer no crédito de uma categoria da família. */
+export interface CompraSemeada extends CompraDeLazer, DaFamilia {
+  categoriaId: string;
+}
+
+/**
+ * Fake do repositório do plano do mês: guarda o que o teste semeia e filtra
+ * por família como o banco faria (a família errada nunca enxerga o registro).
+ */
+export class InMemoryPlanoMesRepository implements PlanoMesRepository {
+  private readonly modelos: Array<ModeloDoPlano & DaFamilia> = [];
+  private readonly lancamentos: LancamentoDeModelo[] = [];
+  private readonly membros: Array<MembroDoPlano & DaFamilia> = [];
+  private readonly categoriasLazer = new Map<string, string>();
+  private readonly compras: CompraSemeada[] = [];
+  private readonly liberacoes: Array<LiberacaoDoMes & DaFamilia & { mesReferencia: string }> = [];
+
+  semearModelo(modelo: ModeloDoPlano & DaFamilia): void {
+    this.modelos.push(modelo);
+  }
+
+  semearLancamento(lancamento: LancamentoDeModelo): void {
+    this.lancamentos.push(lancamento);
+  }
+
+  semearMembro(membro: MembroDoPlano & DaFamilia): void {
+    this.membros.push(membro);
+  }
+
+  semearCategoriaLazer(familiaId: string, categoriaId: string): void {
+    this.categoriasLazer.set(familiaId, categoriaId);
+  }
+
+  semearCompra(compra: CompraSemeada): void {
+    this.compras.push(compra);
+  }
+
+  semearLiberacao(liberacao: LiberacaoDoMes & DaFamilia & { mesReferencia: string }): void {
+    this.liberacoes.push(liberacao);
+  }
+
+  async listarModelosAtivos(input: { familiaId: string }): Promise<ModeloDoPlano[]> {
+    return this.modelos
+      .filter((m) => m.familiaId === input.familiaId)
+      .sort((a, b) => a.ordem - b.ordem);
+  }
+
+  async somarLancadosPorModelo(input: {
+    familiaId: string;
+    mesReferencia: string;
+  }): Promise<LancadoDoModelo[]> {
+    const somas = new Map<string, number>();
+    for (const l of this.lancamentos) {
+      if (l.familiaId !== input.familiaId || l.mesReferencia !== input.mesReferencia) continue;
+      somas.set(l.templateId, (somas.get(l.templateId) ?? 0) + paraCentavos(l.valor));
+    }
+    return [...somas].map(([templateId, centavos]) => ({
+      templateId,
+      valor: deCentavos(centavos),
+    }));
+  }
+
+  async listarMembros(input: { familiaId: string }): Promise<MembroDoPlano[]> {
+    return this.membros.filter((m) => m.familiaId === input.familiaId);
+  }
+
+  async buscarCategoriaLazerId(input: { familiaId: string }): Promise<string | null> {
+    return this.categoriasLazer.get(input.familiaId) ?? null;
+  }
+
+  async listarComprasDeLazerNoCredito(input: {
+    familiaId: string;
+    categoriaLazerId: string;
+    mesesReferencia: string[];
+  }): Promise<CompraDeLazer[]> {
+    return this.compras.filter(
+      (c) =>
+        c.familiaId === input.familiaId &&
+        c.categoriaId === input.categoriaLazerId &&
+        input.mesesReferencia.includes(c.mesReferencia),
+    );
+  }
+
+  async listarLiberacoes(input: {
+    familiaId: string;
+    mesReferencia: string;
+  }): Promise<LiberacaoDoMes[]> {
+    return this.liberacoes.filter(
+      (l) => l.familiaId === input.familiaId && l.mesReferencia === input.mesReferencia,
+    );
+  }
+}

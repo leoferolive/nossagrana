@@ -952,3 +952,4 @@ export const dashboardCofrinhoResponseSchema = z.object({
 export type DashboardCofrinhoResponse = z.infer<typeof dashboardCofrinhoResponseSchema>;
 
 export * from './template-transacao.js';
+export * from './plano-mes.js';

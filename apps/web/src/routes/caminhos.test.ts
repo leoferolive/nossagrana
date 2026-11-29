@@ -7,6 +7,7 @@ import {
   caminhoDaTela,
   caminhoDoCofrinho,
   caminhoDoPasso,
+  ehTelaDeFluxo,
   telaDoCaminho,
 } from './caminhos';
 
@@ -17,7 +18,6 @@ const TELAS_SEM_PARAMETRO: Array<[string, string]> = [
   ['familia-selector', '/familias'],
   ['dashboard', '/'],
   ['extrato', '/extrato'],
-  ['lancamentos', '/planejar/contas'],
   ['orcamento', '/planejar/limites'],
   ['cofrinhos', '/planejar/cofrinhos'],
   ['planejar', '/planejar'],
@@ -125,5 +125,32 @@ describe('caminhoDoPasso', () => {
 
   it('a aba Planejar fica marcada nas telas de passo', () => {
     expect(abaDoCaminho('/planejar/passo/receitas')).toBe('planejar');
+  });
+});
+
+describe('caminhoDoPasso sem o mês', () => {
+  it('o endereço do passo sem mês deixa a tela usar o mês corrente', () => {
+    expect(caminhoDoPasso('contas-fixas')).toBe('/planejar/passo/contas-fixas');
+  });
+});
+
+describe('ehTelaDeFluxo', () => {
+  it.each([
+    '/planejar/passo/receitas',
+    '/planejar/passo/contas-fixas',
+    '/planejar/passo/cofrinhos',
+  ])('%s é tela de fluxo, sem barra inferior', (caminho) => {
+    expect(ehTelaDeFluxo(caminho)).toBe(true);
+  });
+
+  it.each(['/', '/planejar', '/planejar/limites', '/planejar/fatura/m1', '/planejar/passoalgo'])(
+    '%s não é tela de fluxo',
+    (caminho) => {
+      expect(ehTelaDeFluxo(caminho)).toBe(false);
+    },
+  );
+
+  it('o passo é uma tela própria para o AppShell', () => {
+    expect(telaDoCaminho('/planejar/passo/receitas')).toBe('passo-do-plano');
   });
 });

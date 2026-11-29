@@ -35,6 +35,22 @@ describe('AppShell', () => {
     expect(within(barra).getByRole('button', { name: 'Lançar' })).toBeInTheDocument();
   });
 
+  it('tela de passo do plano é de fluxo: sem barra inferior', () => {
+    renderShell({ caminho: '/planejar/passo/contas-fixas' });
+    expect(
+      screen.queryByRole('navigation', { name: 'Navegação principal' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).not.toHaveClass(
+      'pb-[calc(112px+env(safe-area-inset-bottom))]',
+    );
+  });
+
+  it('nas abas a barra aparece e o <main> reserva o espaço dela', () => {
+    renderShell({ caminho: '/planejar' });
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveClass('pb-[calc(112px+env(safe-area-inset-bottom))]');
+  });
+
   it('marca a aba pelo endereço, inclusive em tela de segundo nível', () => {
     renderShell({ caminho: '/mais/categorias' });
     const barra = screen.getByRole('navigation', { name: 'Navegação principal' });

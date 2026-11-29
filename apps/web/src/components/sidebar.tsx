@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router';
 
-import { CAMINHOS } from '../routes/caminhos';
+import { CAMINHOS, caminhoDoPasso } from '../routes/caminhos';
 
 import { GRUPOS_DE_MAIS, type GrupoDeMenu, type ItemDeMenu } from './grupos-de-mais';
 import {
@@ -30,7 +30,7 @@ const GRUPO_PLANEJAR: GrupoDeMenu = {
   titulo: 'Planejar',
   itens: [
     { rotulo: 'Planejar', caminho: CAMINHOS.planejar, icone: IconPlanejar },
-    { rotulo: 'Contas do mês', caminho: CAMINHOS.contas, icone: IconPlanejar },
+    { rotulo: 'Contas fixas', caminho: caminhoDoPasso('contas-fixas'), icone: IconPlanejar },
     { rotulo: 'Limites por categoria', caminho: CAMINHOS.limites, icone: IconOrcamento },
     { rotulo: 'Cofrinhos', caminho: CAMINHOS.cofrinhos, icone: IconCofrinho },
   ],

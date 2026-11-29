@@ -115,7 +115,7 @@ Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passo
 - [x] 2026-11-29 — Backend: direito de lazer por membro
 - [x] 2026-11-29 — Backend: de quem é cada gasto de lazer
 - [x] 2026-11-29 — Planejar com os quatro passos e a sobra do plano
-- [ ] Passos 1 a 3 sobre os modelos de lançamento existentes
+- [x] 2026-11-29 — Passos 1 a 3 sobre os modelos de lançamento existentes
 - [ ] Passo 4: lazer de cada um
 - [ ] Início: saldo, régua do mês, plano, aviso e últimos lançamentos
 - [ ] Lançar: "Lazer de quem" e aviso do mês em que desconta
@@ -292,6 +292,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-29 — Entrega 4, PR 1 (Backend), revisão do Codex: o valor monetário que o plano do mês lê (direito de lazer, valor de transação, valor padrão e valor do aplicar dos modelos) passou a ter no máximo 10 dígitos inteiros, a faixa do `paraCentavos`, num schema só (`valorMonetarioSchema`, mensagem com o valor recebido e o esperado); 11 dígitos dão 400 em vez de 500.
 - 2026-11-29 — Entrega 4, PR 2, serviço e hook do plano do mês: `planoMesService.obter` (`GET /api/plano-mes?mes=`), `usePlanoMes` (recarrega com a `versao` das transações, descarta resposta de mês anterior e não mostra o plano de outro mês enquanto carrega), `situacaoDosPassos` (primeiro passo não pronto em andamento; passo sem itens e passo 4 sem pessoas contam como prontos) e `utils/valor-monetario.ts` (pt-BR para decimal da API e centavos inteiros, sem `parseFloat`).
 - 2026-11-29 — Entrega 4, PR 2, Planejar: `PlanejarPage` mostra o plano do mês como conta de subtrair (`CartaoDoPlano` e `PassoDoPlano`: marcador de 26px pronto/andamento/pendente, subtotais com "−", sobra em 26/800 e `danger` se negativa, pendências em `warning`), o botão "Continuar nas/nos …" para o passo em andamento (só nos passos 1 a 3 e fora de mês passado) e "Acompanhar" com limites, faturas e cofrinhos (a linha "Contas do mês" saiu; "Cofrinhos" fica porque é o caminho no celular até a gestão deles). `caminhoDoPasso` entra em `caminhos.ts`; as telas dos passos chegam na tarefa seguinte. `decimalParaCentavos` aceita sinal para a sobra.
+- 2026-11-29 — Entrega 4, PR 2, passos 1 a 3: `/planejar/passo/{receitas,contas-fixas,cofrinhos}?mes=` (`PassoDoPlanoPage`, uma página para os três) com `CabecalhoDePasso` (voltar 44×44, "Passo N de 4", quatro segmentos), "Faltam lançar em <mês>" com `CampoDeValorEmLista` (124×44, valor padrão como placeholder), "Já lançadas" (linhas de 44px, sem edição: a resposta do plano não traz o id do lançamento) e `RodapeDePasso` com a soma e o botão "Lançar". `useLancarDoPasso` lança só os campos com valor maior que zero em `POST /templates-transacao/aplicar` com o mês do endereço, trava o botão por `ref`, usa uma `Idempotency-Key` por envio, sinaliza a mudança no sucesso e mantém os valores na falha. Telas de fluxo (`ehTelaDeFluxo`) saem sem barra inferior. `/planejar/contas` redireciona ao passo 2, o item do menu lateral virou "Contas fixas" e `LancamentosPage`, `TemplateGrupo`, `TemplateValorInput`, `LancamentosResumo` e o lançamento em lote da store de modelos saíram. Em `base-visual.test.ts`, a checagem do `<main>` passou a aceitar `className` em expressão (o padding da barra é condicional), ainda exigindo `overflow-y-auto`.
 
 ## Decisões fechadas
 

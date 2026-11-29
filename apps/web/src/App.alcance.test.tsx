@@ -44,15 +44,26 @@ describe('App > alcance pela barra do celular', () => {
     await waitFor(() => expect(screen.getByTestId('sonda-local')).toHaveTextContent(endereco));
   });
 
-  it('Planejar › Contas fixas: a linha do plano e o botão levam ao passo 2', async () => {
+  it('Planejar › Contas fixas em dois toques (o botão leva ao passo em andamento)', async () => {
     renderApp('/');
     fireEvent.click(await barraInferior().findByRole('link', { name: 'Planejar' }));
     const main = await waitFor(() => screen.getByRole('main'));
-    await within(main).findByRole('region', { name: 'Plano do mês' });
-    const destinos = within(main)
-      .getAllByRole('link')
-      .filter((link) => link.getAttribute('href')?.startsWith('/planejar/passo/contas-fixas'));
-    expect(destinos).toHaveLength(2);
+    fireEvent.click(await within(main).findByRole('link', { name: 'Continuar nas contas fixas' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('sonda-local')).toHaveTextContent(
+        /^\/planejar\/passo\/contas-fixas\?mes=\d{4}-\d{2}$/,
+      ),
+    );
+  });
+
+  it('Planejar › Receitas: a linha do plano abre o passo 1', async () => {
+    renderApp('/');
+    fireEvent.click(await barraInferior().findByRole('link', { name: 'Planejar' }));
+    const plano = await screen.findByRole('region', { name: 'Plano do mês' });
+    fireEvent.click(await within(plano).findByRole('link', { name: /receitas/i }));
+    await waitFor(() =>
+      expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar\/passo\/receitas/),
+    );
   });
 
   it.each([

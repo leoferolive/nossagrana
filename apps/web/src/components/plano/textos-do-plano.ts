@@ -3,16 +3,13 @@ import type { PlanoMes, PlanoMesPasso } from '@nossagrana/types';
 import { formatBRL } from '../../utils/formatting';
 import { centavosParaDecimal, decimalParaCentavos } from '../../utils/valor-monetario';
 
-import { PASSOS_DO_PLANO, passoDoPlano, type DadosDoPasso } from './passos';
-
-const plural = (quantidade: number, [singular, varios]: readonly [string, string]): string =>
-  quantidade === 1 ? singular : varios;
+import { PASSOS_DO_PLANO, passoDoPlano, porQuantidade, type DadosDoPasso } from './passos';
 
 /** "3 de 5 lançadas"; passo sem modelos diz isso em vez de "0 de 0". */
 export const situacaoDoPasso = (passo: PlanoMesPasso, dados: DadosDoPasso): string =>
   passo.quantidade === 0
     ? 'Sem modelos'
-    : `${passo.lancados} de ${passo.quantidade} ${plural(passo.quantidade, dados.lancado)}`;
+    : `${passo.lancados} de ${passo.quantidade} ${porQuantidade(passo.quantidade, dados.lancado)}`;
 
 /** "1 de 2 liberados" no passo do lazer. */
 export const situacaoDoLazer = (plano: PlanoMes): string => {
@@ -38,5 +35,5 @@ export const pendenciasDoPlano = (plano: PlanoMes): string[] =>
     const faltam = passo.quantidade - passo.lancados;
     if (faltam <= 0) return [];
     const verbo = faltam === 1 ? 'falta' : 'faltam';
-    return [`Ainda ${verbo} ${faltam} ${plural(faltam, dados.pendente)} para lançar`];
+    return [`Ainda ${verbo} ${faltam} ${porQuantidade(faltam, dados.pendente)} para lançar`];
   });

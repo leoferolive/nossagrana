@@ -20,7 +20,6 @@ describe('cores de saída e de ação', () => {
     './pages/historico-page.tsx',
     './pages/relatorios-page.tsx',
     './pages/cofrinho-detalhe-page.tsx',
-    './components/lancamentos-resumo.tsx',
   ])('%s: valor de despesa não é vermelho', (caminho) => {
     const conteudo = fonte(caminho);
     expect(conteudo).not.toMatch(/'text-success' : 'text-danger'\s*\}?\s*`?\}?[^\n]*tipo/);

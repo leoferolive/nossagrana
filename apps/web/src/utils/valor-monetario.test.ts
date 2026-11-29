@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { centavosParaDecimal, decimalParaCentavos, digitadoParaDecimal } from './valor-monetario';
+import {
+  centavosParaDecimal,
+  decimalParaCentavos,
+  decimalParaDigitado,
+  digitadoParaDecimal,
+} from './valor-monetario';
 
 describe('decimalParaCentavos', () => {
   it.each([
@@ -49,5 +54,16 @@ describe('digitadoParaDecimal', () => {
 
   it.each(['', '   ', 'abc', '12,345', '-5', '1,2,3'])('texto "%s" não vira valor', (digitado) => {
     expect(digitadoParaDecimal(digitado)).toBeNull();
+  });
+});
+
+describe('decimalParaDigitado', () => {
+  it.each([
+    ['1500.00', '1.500,00'],
+    ['89.9', '89,90'],
+    ['0.05', '0,05'],
+    [null, '0,00'],
+  ])('mostra %s como %s, sem moeda', (decimal, digitado) => {
+    expect(decimalParaDigitado(decimal)).toBe(digitado);
   });
 });

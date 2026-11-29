@@ -21,7 +21,7 @@ const GRUPOS: Array<[string, Array<[string, string]>]> = [
     'Planejar',
     [
       ['Planejar', '/planejar'],
-      ['Contas do mês', '/planejar/contas'],
+      ['Contas fixas', '/planejar/passo/contas-fixas'],
       ['Limites por categoria', '/planejar/limites'],
       ['Cofrinhos', '/planejar/cofrinhos'],
     ],
@@ -89,9 +89,9 @@ describe('Sidebar', () => {
     }
   });
 
-  it('em Contas do mês, marca só Contas do mês e não o Planejar', () => {
-    renderSidebar('/planejar/contas');
-    expect(screen.getByRole('link', { name: 'Contas do mês' })).toHaveAttribute(
+  it('em Contas fixas, marca só Contas fixas e não o Planejar', () => {
+    renderSidebar('/planejar/passo/contas-fixas');
+    expect(screen.getByRole('link', { name: 'Contas fixas' })).toHaveAttribute(
       'aria-current',
       'page',
     );

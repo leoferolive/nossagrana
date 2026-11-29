@@ -19,6 +19,7 @@ import {
   LimitesRota,
   MaisRota,
   MetodosPagamentoRota,
+  PassoRota,
   PerfilRota,
   PlanejarRota,
   RelatoriosRota,
@@ -71,6 +72,7 @@ export const AppRotas = ({ fluxo }: AppRotasProps) => (
       <Route path={CAMINHOS.extrato} element={<ExtratoRota />} />
       <Route path={CAMINHOS.planejar} element={<PlanejarRota />} />
       <Route path={CAMINHOS.contas} element={<ContasRota />} />
+      <Route path={`${CAMINHOS.planejar}/passo/:passo`} element={<PassoRota />} />
       <Route path={CAMINHOS.limites} element={<LimitesRota />} />
       <Route path={CAMINHOS.cofrinhos} element={<CofrinhosRota />} />
       <Route path={`${CAMINHOS.cofrinhos}/:cofrinhoId`} element={<CofrinhoDetalheRota />} />

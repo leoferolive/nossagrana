@@ -38,3 +38,10 @@ export const digitadoParaDecimal = (digitado: string): string | null => {
   }
   return null;
 };
+
+/** Decimal da API como o campo mostra ("1500.00" vira "1.500,00"), sem a moeda; ausente vale "0,00". */
+export const decimalParaDigitado = (decimal: string | null): string =>
+  (decimalParaCentavos(decimal) / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });

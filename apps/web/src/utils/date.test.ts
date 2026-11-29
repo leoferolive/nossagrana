@@ -7,6 +7,8 @@ import {
   formatMesTitulo,
   getCurrentMonth,
   getTodayLocalISO,
+  mesOuCorrente,
+  nomeDoMes,
   shiftMonth,
   somarDias,
 } from './date';
@@ -155,5 +157,31 @@ describe('somarDias', () => {
 
   it('avança além do fim do mês', () => {
     expect(somarDias('2026-11-30', 2)).toBe('2026-12-02');
+  });
+});
+
+describe('mesOuCorrente', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('aceita um mês AAAA-MM válido', () => {
+    expect(mesOuCorrente('2026-10')).toBe('2026-10');
+  });
+
+  it.each([null, '', '2026-13', '2026-00', '2026-1', 'abc', '2026-10-01'])(
+    'o valor %s vale o mês corrente',
+    (mes) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 10, 16));
+      expect(mesOuCorrente(mes)).toBe('2026-11');
+    },
+  );
+});
+
+describe('nomeDoMes', () => {
+  it('devolve só o nome do mês, em minúsculas', () => {
+    expect(nomeDoMes('2026-11')).toBe('novembro');
+    expect(nomeDoMes('2026-03')).toBe('março');
   });
 });

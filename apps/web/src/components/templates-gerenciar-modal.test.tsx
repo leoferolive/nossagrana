@@ -84,10 +84,7 @@ afterEach(() => {
 beforeEach(() => {
   useTemplateTransacaoStore.setState({
     templates: [],
-    valores: {},
-    mesReferencia: '2026-03',
     carregando: false,
-    salvando: false,
     erro: null,
     fetchTemplates: mockFetchTemplates,
   });

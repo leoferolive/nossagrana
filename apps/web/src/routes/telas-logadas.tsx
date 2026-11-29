@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router';
+import { Navigate, useParams, useSearchParams } from 'react-router';
 
 import { useNomeDoMetodo } from '@/hooks/use-nome-do-metodo';
 import { AjudaPage } from '@/pages/ajuda-page';
@@ -10,15 +10,17 @@ import { ExtratoPage } from '@/pages/extrato-page';
 import { FamilySettingsPage } from '@/pages/family-settings-page';
 import { FaturaPage } from '@/pages/fatura-page';
 import { HistoricoPage } from '@/pages/historico-page';
-import { LancamentosPage } from '@/pages/lancamentos-page';
 import { MaisPage } from '@/pages/mais-page';
 import { MetodosPagamentoPage } from '@/pages/metodos-pagamento-page';
 import { OrcamentoPage } from '@/pages/orcamento-page';
 import { PerfilPage } from '@/pages/perfil-page';
+import { PassoDoPlanoPage } from '@/pages/passo-do-plano-page';
 import { PlanejarPage } from '@/pages/planejar-page';
 import { RelatoriosPage } from '@/pages/relatorios-page';
-import { getCurrentMonth } from '@/utils/date';
+import { ehChaveDoPasso } from '@/components/plano/passos';
+import { mesOuCorrente } from '@/utils/date';
 
+import { CAMINHOS, caminhoDoPasso } from './caminhos';
 import { useContextoLogado } from './contexto-logado';
 
 // Cada rota entrega ao componente da página o que ela não tira sozinha do roteador (a família e
@@ -45,9 +47,18 @@ export const PlanejarRota = () => {
   return <PlanejarPage familiaId={familiaId} />;
 };
 
-export const ContasRota = () => {
+/** O endereço antigo de "Contas do mês" chega ao passo 2 do plano, sem sair do app. */
+export const ContasRota = () => <Navigate to={caminhoDoPasso('contas-fixas')} replace />;
+
+/** `passo` fora dos três com tela (o do lazer é de outra entrega) volta ao Planejar. */
+export const PassoRota = () => {
   const { familiaId } = useContextoLogado();
-  return <LancamentosPage familiaId={familiaId} />;
+  const { passo } = useParams();
+  const [params] = useSearchParams();
+  if (!ehChaveDoPasso(passo)) return <Navigate to={CAMINHOS.planejar} replace />;
+  return (
+    <PassoDoPlanoPage familiaId={familiaId} passo={passo} mes={mesOuCorrente(params.get('mes'))} />
+  );
 };
 
 export const LimitesRota = () => {
@@ -66,10 +77,6 @@ export const CofrinhoDetalheRota = () => {
   return <CofrinhoDetalhePage familiaId={familiaId} cofrinhoId={cofrinhoId} />;
 };
 
-/** `mes` do endereço só vale no formato AAAA-MM com mês de 01 a 12; senão a fatura é a do mês corrente. */
-const mesDaFatura = (mes: string | null): string =>
-  mes !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : getCurrentMonth();
-
 export const FaturaRota = () => {
   const { familiaId } = useContextoLogado();
   const { metodoId = '' } = useParams();
@@ -80,7 +87,7 @@ export const FaturaRota = () => {
       familiaId={familiaId}
       metodoPagamentoId={metodoId}
       metodoPagamentoNome={nome ?? 'Cartão'}
-      mesReferencia={mesDaFatura(params.get('mes'))}
+      mesReferencia={mesOuCorrente(params.get('mes'))}
     />
   );
 };

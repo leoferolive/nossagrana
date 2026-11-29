@@ -38,3 +38,29 @@ export function calcularMesReferencia(input: {
 
   return formatarMes(ano, mes);
 }
+
+/**
+ * Mês em que vence a fatura de um mês de referência do cartão.
+ *
+ * Quando o vencimento cai no dia do fechamento ou antes, a fatura só vence no
+ * mês seguinte ao de referência; senão, vence no próprio mês. Cartão sem algum
+ * dos dois dias vale o próprio mês de referência (regra de hoje).
+ *
+ * Exemplo: `{ mesReferencia: '2026-10', dataFechamento: 25, dataVencimento: 5 }` → `'2026-11'`.
+ */
+export function mesDeVencimento(input: {
+  mesReferencia: string;
+  dataFechamento: number | null;
+  dataVencimento: number | null;
+}): string {
+  const { mesReferencia, dataFechamento, dataVencimento } = input;
+  if (dataFechamento == null || dataVencimento == null) return mesReferencia;
+  if (dataVencimento > dataFechamento) return mesReferencia;
+  return proximoMes(mesReferencia);
+}
+
+function proximoMes(mes: string): string {
+  const [ano, numero] = mes.split('-').map(Number) as [number, number];
+  if (numero === 12) return `${ano + 1}-01`;
+  return `${ano}-${String(numero + 1).padStart(2, '0')}`;
+}

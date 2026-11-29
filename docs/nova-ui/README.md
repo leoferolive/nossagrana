@@ -282,6 +282,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
   fatura que vence no mês). Desenho da Entrega 4 escrito, aguardando aprovação.
 - 2026-11-29 — Desenho da Entrega 4 aprovado pelo usuário (decisões 29 a 35).
   Plano do PR 1 da entrega (backend do plano do mês) escrito.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 1: regras puras do plano do mês. `mesDeVencimento` (em `mes-referencia.service.ts`) diz em que mês vence a fatura de um mês de referência (vencimento no dia do fechamento ou antes: mês seguinte; depois: o próprio mês; cartão sem os dois dias: o próprio mês); `donoDoLazer`, `disponivelDoLazer` e `sobraDoPlano` (em `modules/plano-mes/plano-mes.regras.ts`) trabalham em centavos inteiros.
 
 ## Decisões fechadas
 

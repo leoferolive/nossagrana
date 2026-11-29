@@ -41,9 +41,8 @@ const RODADAS = [1, 2, 3];
 class TemplatesDeAporteFake implements TemplateTransacaoRepository {
   private readonly templates: TemplateTransacao[] = [];
 
-  adicionar(familiaId: string, usuarioId: string, cofrinhoId: string): string {
+  adicionar(id: string, familiaId: string, usuarioId: string, cofrinhoId: string): void {
     const agora = new Date();
-    const id = `tpl-${cofrinhoId}`;
     this.templates.push({
       id,
       familiaId,
@@ -59,7 +58,6 @@ class TemplatesDeAporteFake implements TemplateTransacaoRepository {
       criadoEm: agora,
       atualizadoEm: agora,
     });
-    return id;
   }
 
   async findByIds(input: { ids: string[]; familiaId: string }) {
@@ -126,10 +124,14 @@ describe('TemplateTransacaoService.aplicar concorrente no PostgreSQL', () => {
       nome: 'Reserva',
       criadoPor: ana.usuarioId,
     });
-    return {
-      templateId: templates.adicionar(ana.familiaId, ana.usuarioId, cofrinhoId),
-      cofrinhoId,
-    };
+    // O aporte grava o modelo de origem (FK composta): o modelo precisa existir no banco.
+    const [modelo] = await banco.sql`INSERT INTO templates_transacao (familia_id, nome, tipo,
+        cofrinho_id, criado_por)
+      VALUES (${ana.familiaId}, ${`Reserva ${cofrinhoId}`}, 'despesa', ${cofrinhoId},
+        ${ana.usuarioId}) RETURNING id`;
+    const templateId = modelo!.id as string;
+    templates.adicionar(templateId, ana.familiaId, ana.usuarioId, cofrinhoId);
+    return { templateId, cofrinhoId };
   }
 
   const aplicar = (service: TemplateTransacaoService, templateIds: string[]) =>
@@ -162,6 +164,11 @@ describe('TemplateTransacaoService.aplicar concorrente no PostgreSQL', () => {
         const estado = await estadoCofrinho(observador, cofrinhoId);
         expect(estado).toMatchObject({ saldo: '10.00', aportes: 2, transacoes: 2 });
         expect(estado.saldoLedger).toBe(estado.saldo);
+      }
+      for (const { cofrinhoId, templateId } of [x, y]) {
+        const origens = await observador`SELECT template_id FROM transacoes
+          WHERE cofrinho_id = ${cofrinhoId}`;
+        expect(origens.map((o) => o.template_id)).toEqual([templateId, templateId]);
       }
     },
   );

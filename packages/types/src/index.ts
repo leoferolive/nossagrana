@@ -405,27 +405,45 @@ const transacaoSchema = z.object({
   valorTotal: z.string().nullable(),
   valorParcela: z.string().nullable(),
   transacaoPaiId: z.guid().nullable(),
+  /** Pessoa de quem é o gasto de lazer; sem ela (e sem `lazerDaFamilia`), vale quem lançou. */
+  lazerDeUsuarioId: z.guid().nullable(),
+  /** Gasto de lazer da família: não desconta o direito de ninguém. */
+  lazerDaFamilia: z.boolean(),
+  /** Modelo de lançamento que originou este lançamento (plano do mês). */
+  templateId: z.guid().nullable(),
   criadoEm: z.string(),
   atualizadoEm: z.string(),
 });
 
-export const transacaoCreateRequestSchema = z.object({
-  tipo: transacaoTipoSchema,
-  valor: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Valor inválido'),
-  categoriaId: z.guid(),
-  descricao: z.string().trim().optional().nullable(),
-  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve ser YYYY-MM-DD'),
-  metodoPagamentoId: z.guid().optional().nullable(),
-  parcelado: z.boolean().optional().default(false),
-  numeroParcelas: z.number().int().min(2).max(72).optional().nullable(),
-  recorrente: z.boolean().optional().default(false),
-  frequencia: transacaoFrequenciaSchema.optional().nullable(),
-  dataFimRecorrencia: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional()
-    .nullable(),
-});
+/** Dono do lazer e "da família" são excludentes. */
+const lazerExcludente = {
+  message: 'Lazer: informe lazerDeUsuarioId ou lazerDaFamilia, não os dois',
+  path: ['lazerDaFamilia'],
+};
+const lazerExcludentes = (v: { lazerDeUsuarioId?: string | null; lazerDaFamilia?: boolean }) =>
+  !(v.lazerDeUsuarioId && v.lazerDaFamilia);
+
+export const transacaoCreateRequestSchema = z
+  .object({
+    tipo: transacaoTipoSchema,
+    valor: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Valor inválido'),
+    categoriaId: z.guid(),
+    descricao: z.string().trim().optional().nullable(),
+    data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve ser YYYY-MM-DD'),
+    metodoPagamentoId: z.guid().optional().nullable(),
+    parcelado: z.boolean().optional().default(false),
+    numeroParcelas: z.number().int().min(2).max(72).optional().nullable(),
+    recorrente: z.boolean().optional().default(false),
+    frequencia: transacaoFrequenciaSchema.optional().nullable(),
+    dataFimRecorrencia: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .nullable(),
+    lazerDeUsuarioId: z.guid().optional().nullable(),
+    lazerDaFamilia: z.boolean().optional(),
+  })
+  .refine(lazerExcludentes, lazerExcludente);
 export type TransacaoCreateRequest = z.infer<typeof transacaoCreateRequestSchema>;
 
 export const transacaoCreateResponseSchema = z.object({ transacao: transacaoSchema });
@@ -452,14 +470,19 @@ export type TransacaoListResponse = z.infer<typeof transacaoListResponseSchema>;
 export const transacaoResponseSchema = z.object({ transacao: transacaoSchema });
 export type TransacaoResponse = z.infer<typeof transacaoResponseSchema>;
 
-export const transacaoUpdateRequestSchema = z.object({
-  tipo: transacaoTipoSchema,
-  valor: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Valor inválido'),
-  categoriaId: z.guid(),
-  descricao: z.string().trim().optional().nullable(),
-  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  metodoPagamentoId: z.guid().optional().nullable(),
-});
+/** Lazer: campo não enviado mantém o que o lançamento já tem; `null` remove o dono. */
+export const transacaoUpdateRequestSchema = z
+  .object({
+    tipo: transacaoTipoSchema,
+    valor: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Valor inválido'),
+    categoriaId: z.guid(),
+    descricao: z.string().trim().optional().nullable(),
+    data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    metodoPagamentoId: z.guid().optional().nullable(),
+    lazerDeUsuarioId: z.guid().optional().nullable(),
+    lazerDaFamilia: z.boolean().optional(),
+  })
+  .refine(lazerExcludentes, lazerExcludente);
 export type TransacaoUpdateRequest = z.infer<typeof transacaoUpdateRequestSchema>;
 
 export const transacaoAnteciparRequestSchema = z.object({

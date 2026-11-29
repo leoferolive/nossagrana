@@ -113,7 +113,7 @@ Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passo
 
 - [x] 2026-11-29 — Desenho da Entrega 4 aprovado pelo usuário
 - [ ] Backend: direito de lazer por membro
-- [ ] Backend: de quem é cada gasto de lazer
+- [x] 2026-11-29 — Backend: de quem é cada gasto de lazer
 - [ ] Planejar com os quatro passos e a sobra do plano
 - [ ] Passos 1 a 3 sobre os modelos de lançamento existentes
 - [ ] Passo 4: lazer de cada um
@@ -284,6 +284,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
   Plano do PR 1 da entrega (backend do plano do mês) escrito.
 - 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 1: regras puras do plano do mês. `mesDeVencimento` (em `mes-referencia.service.ts`) diz em que mês vence a fatura de um mês de referência (vencimento no dia do fechamento ou antes: mês seguinte; depois: o próprio mês; cartão sem os dois dias: o próprio mês); `donoDoLazer`, `disponivelDoLazer` e `sobraDoPlano` (em `modules/plano-mes/plano-mes.regras.ts`) trabalham em centavos inteiros.
 - 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 2: banco do plano do mês. `0016_plano_mes_colunas` acrescenta `usuario_familia.direito_lazer`, `categorias.papel` (índice único parcial: uma categoria de lazer por família), `transacoes.lazer_de_usuario_id`, `lazer_da_familia` e `template_id` (FK composta por família, SET NULL só na coluna do modelo) e a tabela `liberacoes_lazer` (única por família + pessoa + mês). O dono do lazer e a pessoa da liberação referenciam `users`, não `usuario_familia`: remover um membro apaga só o vínculo, e uma FK composta bloquearia a saída (ou, com SET NULL, passaria o gasto dele para quem lançou); ser membro atual é validado na escrita. `0017_categoria_lazer_papel` marca a categoria de despesa "Lazer" ativa de cada família que tem uma só; `0018_template_origem_lancamentos` liga ao modelo os lançamentos do mês corrente que batem exatamente com um único modelo (aporte de cofrinho pelo cofrinho). Família nova marca a "Lazer" padrão com o papel.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 3: lançamentos com dono do lazer e modelo de origem. `POST` e `PATCH /transacoes` aceitam `lazerDeUsuarioId` e `lazerDaFamilia` (juntos: 400); o dono precisa ser membro atual (`membro` no `ReferenciaOwnershipValidator`, 422 `REFERENCIA_INVALIDA`), exceto o mesmo dono já gravado numa edição; parcelas e repetições herdam o dono; na edição, campo não enviado mantém o gravado, `null` remove o dono e enviar um limpa o outro. A resposta devolve `lazerDeUsuarioId`, `lazerDaFamilia` e `templateId`. O `aplicar` dos modelos grava `templateId` no lançamento e no aporte de cofrinho. Editar ou excluir a despesa de uma liberação de lazer responde 409 `LANCAMENTO_DE_LIBERACAO_LAZER` (consulta injetada no serviço; a tabela de liberações é preenchida na tarefa 5).
 
 ## Decisões fechadas
 

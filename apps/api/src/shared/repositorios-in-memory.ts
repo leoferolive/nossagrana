@@ -7,6 +7,7 @@ import { InMemoryCategoriaRepository } from '../modules/categoria/categoria.repo
 import { InMemoryCofrinhoRepository } from '../modules/cofrinho/cofrinho.in-memory-repository.js';
 import { InMemoryMovimentacaoCofrinhoRepository } from '../modules/cofrinho/cofrinho.movimentacao.repository.js';
 import { InMemoryFamiliaRepository } from '../modules/familia/familia.repository.js';
+import { InMemoryLiberacaoLazerRepository } from '../modules/plano-mes/plano-mes.liberacao.repository.js';
 import { InMemoryMetodoPagamentoRepository } from '../modules/metodo-pagamento/metodo-pagamento.repository.js';
 import { InMemoryTransacaoRepository } from '../modules/transacao/transacao.repository.js';
 import { InMemoryIdempotenciaRepository } from './idempotencia/idempotencia.repository.js';
@@ -30,6 +31,8 @@ export interface RepositoriosInMemoryCompartilhados {
   idempotencia: InMemoryIdempotenciaRepository;
   /** Famílias e vínculos: fonte da posse que o verificador de acesso consulta nos testes de rota (#79). */
   familias: InMemoryFamiliaRepository;
+  /** Liberações do lazer do mês (plano do mês): protegem a despesa que lançaram. */
+  liberacoesLazer: InMemoryLiberacaoLazerRepository;
   /** Refresh tokens revogados e revogação global de sessões (#119), vistos por auth e WebSocket. */
   tokensRevogados: InMemoryRevokedTokenRepository;
 }
@@ -49,6 +52,7 @@ export function criarRepositoriosInMemoryCompartilhados(): RepositoriosInMemoryC
     transacoes: new InMemoryTransacaoRepository(),
     idempotencia: new InMemoryIdempotenciaRepository(),
     familias: new InMemoryFamiliaRepository(),
+    liberacoesLazer: new InMemoryLiberacaoLazerRepository(),
     tokensRevogados: new InMemoryRevokedTokenRepository(),
   };
 }

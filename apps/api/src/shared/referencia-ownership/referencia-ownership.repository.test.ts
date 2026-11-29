@@ -10,6 +10,7 @@ vi.mock('../../db/client.js', () => ({
 
 import { InMemoryCategoriaRepository } from '../../modules/categoria/categoria.repository.js';
 import { InMemoryCofrinhoRepository } from '../../modules/cofrinho/cofrinho.in-memory-repository.js';
+import { InMemoryFamiliaRepository } from '../../modules/familia/familia.repository.js';
 import { InMemoryMetodoPagamentoRepository } from '../../modules/metodo-pagamento/metodo-pagamento.repository.js';
 import {
   DrizzleReferenciaOwnershipRepository,
@@ -98,6 +99,19 @@ describe('DrizzleReferenciaOwnershipRepository', () => {
     expect(await repository.findMetodoPagamento({ familiaId: 'f1', id: 'm2' })).toBeNull();
   });
 
+  it('mapeia o vínculo do membro e devolve null quando não há', async () => {
+    const repository = new DrizzleReferenciaOwnershipRepository();
+
+    mockSelectReturning([{ id: 'u1' }]);
+    expect(await repository.findMembro({ familiaId: 'f1', id: 'u1' })).toEqual({
+      id: 'u1',
+      ativo: true,
+    });
+
+    mockSelectReturning([]);
+    expect(await repository.findMembro({ familiaId: 'f1', id: 'u2' })).toBeNull();
+  });
+
   it('mapeia status do cofrinho para ativo', async () => {
     const repository = new DrizzleReferenciaOwnershipRepository();
 
@@ -123,10 +137,12 @@ describe('ModulosReferenciaOwnershipRepository', () => {
     const categorias = new InMemoryCategoriaRepository();
     const metodosPagamento = new InMemoryMetodoPagamentoRepository();
     const cofrinhos = new InMemoryCofrinhoRepository();
+    const familias = new InMemoryFamiliaRepository();
     const repository = new ModulosReferenciaOwnershipRepository({
       categorias,
       metodosPagamento,
       cofrinhos,
+      familias,
     });
 
     const categoria = await categorias.create({
@@ -162,5 +178,23 @@ describe('ModulosReferenciaOwnershipRepository', () => {
     expect(await repository.findCategoria({ familiaId: 'f2', id: categoria.id })).toBeNull();
     expect(await repository.findMetodoPagamento({ familiaId: 'f2', id: metodo.id })).toBeNull();
     expect(await repository.findCofrinho({ familiaId: 'f2', id: cofrinho.id })).toBeNull();
+  });
+
+  it('acha o membro só na família a que ele pertence', async () => {
+    const familias = new InMemoryFamiliaRepository();
+    const repository = new ModulosReferenciaOwnershipRepository({
+      categorias: new InMemoryCategoriaRepository(),
+      metodosPagamento: new InMemoryMetodoPagamentoRepository(),
+      cofrinhos: new InMemoryCofrinhoRepository(),
+      familias,
+    });
+    const familia = await familias.createWithAdminMembership({ nome: 'A', usuarioId: 'ana' });
+
+    expect(await repository.findMembro({ familiaId: familia.id, id: 'ana' })).toEqual({
+      id: 'ana',
+      ativo: true,
+    });
+    expect(await repository.findMembro({ familiaId: familia.id, id: 'bia' })).toBeNull();
+    expect(await repository.findMembro({ familiaId: 'outra', id: 'ana' })).toBeNull();
   });
 });

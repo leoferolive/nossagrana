@@ -21,6 +21,9 @@ export interface Transacao {
   valorParcela: string | null;
   transacaoPaiId: string | null;
   cofrinhoId: string | null;
+  lazerDeUsuarioId: string | null;
+  lazerDaFamilia: boolean;
+  templateId: string | null;
   criadoEm: Date;
   atualizadoEm: Date;
 }
@@ -45,6 +48,9 @@ export type CreateTransacaoInput = {
   valorParcela?: string | null;
   transacaoPaiId?: string | null;
   cofrinhoId?: string | null;
+  lazerDeUsuarioId?: string | null;
+  lazerDaFamilia?: boolean;
+  templateId?: string | null;
 };
 
 export type UpdateTransacaoInput = {
@@ -57,6 +63,9 @@ export type UpdateTransacaoInput = {
   data: string;
   mesReferencia: string;
   metodoPagamentoId?: string | null;
+  /** `undefined` mantém o valor gravado; `null` remove o dono. */
+  lazerDeUsuarioId?: string | null;
+  lazerDaFamilia?: boolean;
 };
 
 export interface TransacaoFiltros {
@@ -112,6 +121,16 @@ export interface RegistrarTransacaoInput {
   frequencia?: 'mensal' | 'semanal' | 'quinzenal' | null;
   dataFimRecorrencia?: string | null;
   cofrinhoId?: string | null;
+  lazerDeUsuarioId?: string | null;
+  lazerDaFamilia?: boolean;
+}
+
+/**
+ * Consulta que o serviço de transações usa para proteger a despesa que uma
+ * liberação de lazer lançou (o plano do mês é quem a edita ou desfaz).
+ */
+export interface LiberacaoLazerConsulta {
+  transacaoEhDeLiberacao(input: { transacaoId: string; familiaId: string }): Promise<boolean>;
 }
 
 /**

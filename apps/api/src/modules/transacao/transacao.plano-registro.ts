@@ -48,6 +48,8 @@ function lancamentoEm(input: RegistrarTransacaoInput, data: string): CreateTrans
     mesReferencia: mesReferenciaDe(input, data),
     metodoPagamentoId: input.metodoPagamentoId ?? null,
     usuarioRegistrouId: input.usuarioRegistrouId,
+    lazerDeUsuarioId: input.lazerDeUsuarioId ?? null,
+    lazerDaFamilia: input.lazerDaFamilia ?? false,
   };
 }
 

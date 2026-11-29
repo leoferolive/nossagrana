@@ -161,7 +161,7 @@ export const PassoDoPlanoPage = ({ familiaId, passo, mes }: PassoDoPlanoPageProp
       <CabecalhoDePasso
         titulo={dados.titulo}
         numero={dados.numero}
-        origem={CAMINHOS.planejar}
+        origem={`${CAMINHOS.planejar}?mes=${mes}`}
         acao={<BotaoDeModelos onClick={modelos.abrir} />}
       />
       <TemplatesGerenciarModal

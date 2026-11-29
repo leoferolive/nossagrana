@@ -318,3 +318,53 @@ describe('PlanejarPage > Acompanhar', () => {
     expect(planoMesService.obter).toHaveBeenLastCalledWith('2026-10', 'f1');
   });
 });
+
+describe('PlanejarPage > mês no endereço', () => {
+  const local = () => screen.getByTestId('sonda-local');
+
+  it('link direto com ?mes= abre aquele mês', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar?mes=2026-12');
+    expect(screen.getByText('Dezembro de 2026')).toBeInTheDocument();
+    await waitFor(() => expect(planoMesService.obter).toHaveBeenCalledWith('2026-12', 'f1'));
+  });
+
+  it.each(['/planejar', '/planejar?mes=2026-13', '/planejar?mes=abc'])(
+    '%s abre o mês corrente sem gravar o parâmetro',
+    async (entrada) => {
+      renderPagina(<PlanejarPage familiaId="f1" />, entrada);
+      expect(screen.getByText('Novembro de 2026')).toBeInTheDocument();
+      await waitFor(() => expect(planoMesService.obter).toHaveBeenCalledWith('2026-11', 'f1'));
+      expect(local()).toHaveTextContent(entrada);
+    },
+  );
+
+  it('trocar o mês grava o mês no endereço', () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(local()).toHaveTextContent(/^\/planejar\?mes=2026-10$/);
+  });
+
+  it('trocar o mês substitui a entrada: o voltar do navegador sai do Planejar', () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, ['/mais', '/planejar']);
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    }
+    expect(local()).toHaveTextContent(/^\/planejar\?mes=2026-08$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Sonda: histórico para trás' }));
+    expect(local()).toHaveTextContent(/^\/mais$/);
+  });
+
+  it('dezembro, abrir um passo e voltar pelo histórico: Planejar em dezembro', async () => {
+    vi.mocked(planoMesService.obter).mockImplementation(async (mes) => ({
+      ...planoPadrao(),
+      mes,
+    }));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar?mes=2026-12');
+    const botao = await screen.findByRole('link', { name: 'Continuar nas contas fixas' });
+    fireEvent.click(botao);
+    expect(local()).toHaveTextContent('/planejar/passo/contas-fixas?mes=2026-12');
+    fireEvent.click(screen.getByRole('button', { name: 'Sonda: histórico para trás' }));
+    expect(local()).toHaveTextContent(/^\/planejar\?mes=2026-12$/);
+    expect(screen.getByText('Dezembro de 2026')).toBeInTheDocument();
+  });
+});

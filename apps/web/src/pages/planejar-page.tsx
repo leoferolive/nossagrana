@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { CabecalhoAba } from '../components/cabecalho-aba';
 import { ErrorBanner } from '../components/error-banner';
@@ -13,7 +12,7 @@ import {
 } from '../hooks/use-planejar';
 import { usePlanoMes } from '../hooks/use-plano-mes';
 import { CAMINHOS, caminhoDaFatura } from '../routes/caminhos';
-import { getCurrentMonth } from '../utils/date';
+import { getCurrentMonth, mesOuCorrente } from '../utils/date';
 
 interface PlanejarPageProps {
   familiaId: string;
@@ -114,7 +113,11 @@ const PlanoDoMes = ({ familiaId, mes }: { familiaId: string; mes: string }) => {
  * deles (o passo 3 só lança os aportes dos modelos).
  */
 export const PlanejarPage = ({ familiaId }: PlanejarPageProps) => {
-  const [mes, setMes] = useState(getCurrentMonth);
+  // O mês vive no endereço: abrir um passo e voltar mantém o mês. Trocar o mês substitui a
+  // entrada do histórico, para o voltar do navegador não passar por cada mês visitado.
+  const [params, setParams] = useSearchParams();
+  const mes = mesOuCorrente(params.get('mes'));
+  const setMes = (novo: string) => setParams({ mes: novo }, { replace: true });
   const { carregando, falhou, resumo } = usePlanejar(familiaId, mes);
 
   const linhas: LinhaDoPlano[] = [

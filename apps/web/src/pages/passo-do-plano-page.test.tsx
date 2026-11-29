@@ -86,13 +86,21 @@ describe('PassoDoPlanoPage > cabeçalho', () => {
   it('o voltar de link direto vai para o Planejar', () => {
     montar();
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
-    expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar$/);
+    expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar\?mes=2026-11$/);
   });
 
   it('busca o plano do mês do endereço, não o corrente', async () => {
     montar('contas-fixas', '2026-10');
     await campo('Luz').catch(() => undefined);
     expect(planoMesService.obter).toHaveBeenCalledWith('2026-10', 'f1');
+  });
+});
+
+describe('PassoDoPlanoPage > voltar ao mês do plano', () => {
+  it('o voltar de link direto leva ao Planejar no mesmo mês', () => {
+    montar('contas-fixas', '2026-10');
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar\?mes=2026-10$/);
   });
 });
 

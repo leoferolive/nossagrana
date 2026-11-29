@@ -6,6 +6,7 @@ import {
   caminhoDaFatura,
   caminhoDaTela,
   caminhoDoCofrinho,
+  caminhoDoPasso,
   telaDoCaminho,
 } from './caminhos';
 
@@ -110,5 +111,19 @@ describe('abaDoCaminho', () => {
   it('não confunde um prefixo parecido com a aba', () => {
     expect(abaDoCaminho('/maisquerido')).toBe('inicio');
     expect(abaDoCaminho('/planejarx')).toBe('inicio');
+  });
+});
+
+describe('caminhoDoPasso', () => {
+  it.each([
+    ['receitas', '/planejar/passo/receitas?mes=2026-11'],
+    ['contas-fixas', '/planejar/passo/contas-fixas?mes=2026-11'],
+    ['cofrinhos', '/planejar/passo/cofrinhos?mes=2026-11'],
+  ] as const)('o passo %s leva o mês no endereço', (passo, esperado) => {
+    expect(caminhoDoPasso(passo, '2026-11')).toBe(esperado);
+  });
+
+  it('a aba Planejar fica marcada nas telas de passo', () => {
+    expect(abaDoCaminho('/planejar/passo/receitas')).toBe('planejar');
   });
 });

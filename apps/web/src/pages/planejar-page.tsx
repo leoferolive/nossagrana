@@ -3,19 +3,15 @@ import { Link } from 'react-router';
 
 import { CabecalhoAba } from '../components/cabecalho-aba';
 import { ErrorBanner } from '../components/error-banner';
-import {
-  IconChevron,
-  IconCofrinho,
-  IconCartao,
-  IconOrcamento,
-  IconPlanejar,
-} from '../components/icons';
+import { CartaoDoPlano } from '../components/plano/cartao-do-plano';
+import { IconChevron, IconCofrinho, IconCartao, IconOrcamento } from '../components/icons';
 import {
   usePlanejar,
   type ContagemDoMes,
   type DiasDoCartao,
   type FaturaDoMes,
 } from '../hooks/use-planejar';
+import { usePlanoMes } from '../hooks/use-plano-mes';
 import { CAMINHOS, caminhoDaFatura } from '../routes/caminhos';
 import { getCurrentMonth } from '../utils/date';
 
@@ -28,7 +24,7 @@ interface LinhaDoPlano {
   rotulo: string;
   resumo: string | null;
   caminho: string;
-  icone: typeof IconPlanejar;
+  icone: typeof IconCartao;
 }
 
 const comPlural = (quantidade: number, singular: string, plural: string): string =>
@@ -41,9 +37,6 @@ const resumoDeContagem = (
 ): string | null =>
   contagem &&
   `${contagem.parcial} de ${contagem.total} ${comPlural(contagem.parcial, singular, plural)}`;
-
-const resumoDeContas = (modelos: number | null): string | null =>
-  modelos === null ? null : `${modelos} ${comPlural(modelos, 'conta', 'contas')} no mês`;
 
 /** Os dias cadastrados no cartão, sem converter em data: essa regra é da Entrega 4. */
 const resumoDeDias = ({ fechamento, vencimento }: DiasDoCartao): string | null => {
@@ -88,23 +81,43 @@ const Linha = ({ linha }: { linha: LinhaDoPlano }) => {
   );
 };
 
+const PlanoDoMes = ({ familiaId, mes }: { familiaId: string; mes: string }) => {
+  const { plano, carregando, erro, recarregar } = usePlanoMes(familiaId, mes);
+  if (carregando) {
+    return (
+      <p role="status" className="px-1 text-xs font-semibold text-text-dim">
+        Carregando o plano...
+      </p>
+    );
+  }
+  if (erro || !plano) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <ErrorBanner error={erro} />
+        <button
+          type="button"
+          onClick={recarregar}
+          className="mx-4 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-extrabold text-success underline"
+        >
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+  return <CartaoDoPlano plano={plano} mes={mes} somenteLeitura={mes < getCurrentMonth()} />;
+};
+
 /**
- * Tela de entrada de Planejar: quatro destinos (contas do mês, limites, faturas e cofrinhos), cada
- * um com o resumo que a tela de destino já calcula. As linhas navegam mesmo sem resumo, porque
- * esta tela é o caminho até essas telas no celular. O plano em quatro passos é da Entrega 4.
+ * Planejar: o plano do mês em quatro passos, com a sobra, e o "Acompanhar" com os limites, as
+ * faturas e os cofrinhos. Cada resumo do Acompanhar vem de um serviço isolado: uma falha tira só
+ * o resumo da própria linha. "Cofrinhos" continua aqui porque é o caminho no celular até a gestão
+ * deles (o passo 3 só lança os aportes dos modelos).
  */
 export const PlanejarPage = ({ familiaId }: PlanejarPageProps) => {
   const [mes, setMes] = useState(getCurrentMonth);
   const { carregando, falhou, resumo } = usePlanejar(familiaId, mes);
 
   const linhas: LinhaDoPlano[] = [
-    {
-      chave: 'contas',
-      rotulo: 'Contas do mês',
-      resumo: resumoDeContas(resumo.contas),
-      caminho: CAMINHOS.contas,
-      icone: IconPlanejar,
-    },
     {
       chave: 'limites',
       rotulo: 'Limites por categoria',
@@ -125,20 +138,26 @@ export const PlanejarPage = ({ familiaId }: PlanejarPageProps) => {
   return (
     <div className="flex min-h-full flex-col bg-bg">
       <CabecalhoAba titulo="Planejar" mes={mes} onMesChange={setMes} />
-      {falhou && !carregando && (
-        <ErrorBanner error="Não foi possível carregar todos os resumos do mês." />
-      )}
-      <div className="flex flex-col gap-2 px-3.5 pb-6 md:px-6">
-        {carregando && (
-          <p role="status" className="px-1 text-xs font-semibold text-text-dim">
-            Carregando resumos...
-          </p>
-        )}
-        <ul className="divide-y divide-border-soft overflow-hidden rounded-[18px] bg-panel shadow-soft">
-          {linhas.map((linha) => (
-            <Linha key={linha.chave} linha={linha} />
-          ))}
-        </ul>
+      <div className="flex flex-col gap-5 px-3.5 pb-6 md:px-6">
+        <PlanoDoMes familiaId={familiaId} mes={mes} />
+        <section aria-labelledby="titulo-acompanhar" className="flex flex-col gap-2">
+          <h2 id="titulo-acompanhar" className="px-1 text-[13px] font-bold text-text-dim">
+            Acompanhar
+          </h2>
+          {falhou && !carregando && (
+            <ErrorBanner error="Não foi possível carregar todos os resumos do mês." />
+          )}
+          {carregando && (
+            <p role="status" className="px-1 text-xs font-semibold text-text-dim">
+              Carregando resumos...
+            </p>
+          )}
+          <ul className="divide-y divide-border-soft overflow-hidden rounded-[18px] bg-panel shadow-soft">
+            {linhas.map((linha) => (
+              <Linha key={linha.chave} linha={linha} />
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );

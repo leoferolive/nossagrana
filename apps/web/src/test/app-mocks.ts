@@ -39,6 +39,24 @@ vi.mock('../services/core-financeiro.service', () => ({
   },
 }));
 
+// Plano do mês com uma conta fixa por lançar: o passo 2 fica em andamento e há o botão "Continuar".
+vi.mock('../services/plano-mes.service', async () => {
+  const { itemDoPlano, passoDoPlano, planoDoMes } = await import('./fabricas-plano');
+  return {
+    planoMesService: {
+      obter: vi.fn(async (mes: string) =>
+        planoDoMes({
+          mes,
+          contasFixas: passoDoPlano(
+            [itemDoPlano('Aluguel', { valorPadrao: '1000.00' })],
+            '1000.00',
+          ),
+        }),
+      ),
+    },
+  };
+});
+
 vi.mock('../services/auth.service', () => ({
   authService: {
     login: vi.fn().mockResolvedValue({ accessToken: 'at' }),

@@ -4,7 +4,6 @@ import type { DashboardOrcamentoResponse, MetodoPagamentoListResponse } from '@n
 
 import { cofrinhoService } from '../services/cofrinho.service';
 import { coreFinanceiroService, metodoPagamentoService } from '../services/core-financeiro.service';
-import { templateTransacaoService } from '../services/template-transacao.service';
 
 export interface ContagemDoMes {
   parcial: number;
@@ -23,14 +22,12 @@ export interface FaturaDoMes {
 }
 
 export interface ResumoDoPlano {
-  contas: number | null;
   limites: ContagemDoMes | null;
   cofrinhosAtivos: number | null;
   faturas: FaturaDoMes[];
 }
 
 const RESUMO_VAZIO: ResumoDoPlano = {
-  contas: null,
   limites: null,
   cofrinhosAtivos: null,
   faturas: [],
@@ -61,8 +58,7 @@ const faturasDoMes = (metodos: MetodoPagamento[]): FaturaDoMes[] =>
 const resolver = <T>(busca: () => Promise<T>) => (async () => busca())();
 
 const buscarResumo = async (familiaId: string, mes: string) => {
-  const [contas, limites, faturas, cofrinhos] = await Promise.allSettled([
-    resolver(async () => (await templateTransacaoService.listar(familiaId)).templates.length),
+  const [limites, faturas, cofrinhos] = await Promise.allSettled([
     resolver(async () =>
       contarLimites(await coreFinanceiroService.getDashboardOrcamento(familiaId, mes)),
     ),
@@ -72,16 +68,15 @@ const buscarResumo = async (familiaId: string, mes: string) => {
     resolver(async () => (await cofrinhoService.listar(familiaId)).cofrinhos.length),
   ]);
   const resumo: ResumoDoPlano = {
-    contas: contas.status === 'fulfilled' ? contas.value : null,
     limites: limites.status === 'fulfilled' ? limites.value : null,
     cofrinhosAtivos: cofrinhos.status === 'fulfilled' ? cofrinhos.value : null,
     faturas: faturas.status === 'fulfilled' ? faturas.value : [],
   };
-  const falhou = [contas, limites, faturas, cofrinhos].some((r) => r.status === 'rejected');
+  const falhou = [limites, faturas, cofrinhos].some((r) => r.status === 'rejected');
   return { resumo, falhou };
 };
 
-/** Os resumos das linhas de Planejar, reaproveitando os serviços das telas de destino. */
+/** Os resumos das linhas de Acompanhar (limites, faturas e cofrinhos), reaproveitando os serviços das telas de destino. */
 export const usePlanejar = (familiaId: string, mes: string) => {
   const [estado, setEstado] = useState({ carregando: true, falhou: false, resumo: RESUMO_VAZIO });
 

@@ -53,6 +53,13 @@ const PREFIXO_FATURA = `${CAMINHOS.planejar}/fatura/`;
 export const caminhoDoCofrinho = (cofrinhoId: string): string =>
   `${PREFIXO_COFRINHO}${encodeURIComponent(cofrinhoId)}`;
 
+/** Os passos do plano com tela própria (1 a 3); o passo 4 (lazer) é de outra entrega. */
+export type ChaveDoPasso = 'receitas' | 'contas-fixas' | 'cofrinhos';
+
+/** Tela de um passo do plano no mês dado (AAAA-MM); sem o mês, a tela usa o mês corrente. */
+export const caminhoDoPasso = (passo: ChaveDoPasso, mes: string): string =>
+  `${CAMINHOS.planejar}/passo/${passo}?mes=${encodeURIComponent(mes)}`;
+
 export const caminhoDaFatura = (metodoId: string, mes: string): string =>
   `${PREFIXO_FATURA}${encodeURIComponent(metodoId)}?mes=${encodeURIComponent(mes)}`;
 

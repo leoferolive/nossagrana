@@ -32,7 +32,6 @@ describe('App > alcance pela barra do celular', () => {
   });
 
   const DESTINOS_DE_PLANEJAR: Array<[string, RegExp]> = [
-    ['Contas do mês', /^\/planejar\/contas$/],
     ['Limites por categoria', /^\/planejar\/limites$/],
     ['Cofrinhos', /^\/planejar\/cofrinhos$/],
   ];
@@ -41,8 +40,19 @@ describe('App > alcance pela barra do celular', () => {
     renderApp('/');
     fireEvent.click(await barraInferior().findByRole('link', { name: 'Planejar' }));
     const main = await waitFor(() => screen.getByRole('main'));
-    fireEvent.click(await within(main).findByRole('link', { name: new RegExp(item, 'i') }));
+    fireEvent.click(await within(main).findByRole('link', { name: new RegExp(`^${item}`, 'i') }));
     await waitFor(() => expect(screen.getByTestId('sonda-local')).toHaveTextContent(endereco));
+  });
+
+  it('Planejar › Contas fixas: a linha do plano e o botão levam ao passo 2', async () => {
+    renderApp('/');
+    fireEvent.click(await barraInferior().findByRole('link', { name: 'Planejar' }));
+    const main = await waitFor(() => screen.getByRole('main'));
+    await within(main).findByRole('region', { name: 'Plano do mês' });
+    const destinos = within(main)
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/planejar/passo/contas-fixas'));
+    expect(destinos).toHaveLength(2);
   });
 
   it.each([

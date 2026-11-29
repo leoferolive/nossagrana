@@ -1,17 +1,18 @@
-/** Decimal da API ("1234.50") para centavos inteiros; ausente ou ilegível vale zero. */
+/** Decimal da API ("1234.50", ou "-120.50" na sobra) para centavos inteiros; ausente ou ilegível vale zero. */
 export const decimalParaCentavos = (decimal: string | null): number => {
   if (decimal === null) return 0;
-  const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(decimal.trim());
+  const partes = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(decimal.trim());
   if (partes === null) return 0;
-  const [, inteiro = '0', fracao = ''] = partes;
-  return Number(inteiro) * 100 + Number(fracao.padEnd(2, '0'));
+  const [, sinal = '', inteiro = '0', fracao = ''] = partes;
+  const centavos = Number(inteiro) * 100 + Number(fracao.padEnd(2, '0'));
+  return sinal === '-' ? -centavos : centavos;
 };
 
 /** Centavos inteiros para o decimal que a API aceita ("1234.50"). */
 export const centavosParaDecimal = (centavos: number): string => {
-  const inteiro = Math.trunc(centavos / 100);
-  const fracao = String(Math.abs(centavos % 100)).padStart(2, '0');
-  return `${inteiro}.${fracao}`;
+  const absoluto = Math.abs(centavos);
+  const fracao = String(absoluto % 100).padStart(2, '0');
+  return `${centavos < 0 ? '-' : ''}${Math.trunc(absoluto / 100)}.${fracao}`;
 };
 
 const COM_VIRGULA = /^\d{1,10}(?:\.\d{3})*(?:,\d{1,2})?$/;

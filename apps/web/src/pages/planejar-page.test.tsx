@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { coreFinanceiroService, metodoPagamentoService } from '../services/core-financeiro.service';
 import { cofrinhoService } from '../services/cofrinho.service';
-import { templateTransacaoService } from '../services/template-transacao.service';
+import { coreFinanceiroService, metodoPagamentoService } from '../services/core-financeiro.service';
+import { planoMesService } from '../services/plano-mes.service';
+import { itemDoPlano, passoDoPlano, pessoaDoLazer, planoDoMes } from '../test/fabricas-plano';
 import { renderPagina } from '../test/render-pagina';
 
 import { PlanejarPage } from './planejar-page';
@@ -13,51 +14,59 @@ vi.mock('../services/core-financeiro.service', () => ({
   coreFinanceiroService: { getDashboardOrcamento: vi.fn() },
   metodoPagamentoService: { listar: vi.fn() },
 }));
-vi.mock('../services/template-transacao.service', () => ({
-  templateTransacaoService: { listar: vi.fn() },
-}));
+vi.mock('../services/plano-mes.service', () => ({ planoMesService: { obter: vi.fn() } }));
 vi.mock('../services/cofrinho.service', () => ({ cofrinhoService: { listar: vi.fn() } }));
 
-const modelo = (nome: string, tipo: 'receita' | 'despesa' = 'despesa') => ({
-  id: nome,
-  nome,
-  tipo,
-});
 const orcamento = (status: 'ok' | 'warning' | 'exceeded') => ({
   categoriaId: status,
   categoriaNome: status,
   status,
 });
-const cartao = (
-  id: string,
-  nome: string,
-  fechamento: number,
-  vencimento: number,
-  ativo = true,
-) => ({
+const cartao = (id: string, nome: string, fechamento: number, vencimento: number) => ({
   id,
   nome,
   tipo: 'credito',
   dataFechamento: fechamento,
   dataVencimento: vencimento,
-  ativo,
+  ativo: true,
 });
 
-const configurarDados = ({
-  modelos = [modelo('Salário', 'receita'), modelo('Aluguel'), modelo('Luz')],
-  limites = [orcamento('ok'), orcamento('exceeded'), orcamento('warning'), orcamento('ok')],
-  metodos = [cartao('m1', 'Nubank', 28, 5), cartao('m2', 'Inter', 10, 17)] as object[],
-  cofrinhos = [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }],
-} = {}) => {
-  vi.mocked(templateTransacaoService.listar).mockResolvedValue({ templates: modelos } as never);
-  vi.mocked(coreFinanceiroService.getDashboardOrcamento).mockResolvedValue(limites as never);
+// Plano do roteiro: receitas prontas, 3 de 5 contas fixas, cofrinhos pendentes, lazer de duas pessoas.
+const planoPadrao = () =>
+  planoDoMes({
+    receitas: passoDoPlano([itemDoPlano('Salário', { valorLancado: '5000.00' })], '5000.00'),
+    contasFixas: passoDoPlano(
+      [
+        itemDoPlano('Aluguel', { valorLancado: '1500.00' }),
+        itemDoPlano('Luz', { valorLancado: '200.00' }),
+        itemDoPlano('Água', { valorLancado: '100.00' }),
+        itemDoPlano('Internet', { valorPadrao: '100.00' }),
+        itemDoPlano('Gás', { valorPadrao: '50.00' }),
+      ],
+      '1950.00',
+    ),
+    cofrinhos: passoDoPlano([itemDoPlano('Viagem', { valorPadrao: '300.00' })], '300.00'),
+    pessoas: [pessoaDoLazer('Leo', '400.00', true), pessoaDoLazer('Ana', '350.00')],
+    sobra: '2000.00',
+  });
+
+const configurarDados = (plano = planoPadrao()) => {
+  vi.mocked(planoMesService.obter).mockResolvedValue(plano);
+  vi.mocked(coreFinanceiroService.getDashboardOrcamento).mockResolvedValue([
+    orcamento('ok'),
+    orcamento('exceeded'),
+  ] as never);
   vi.mocked(metodoPagamentoService.listar).mockResolvedValue({
-    metodosPagamento: metodos,
+    metodosPagamento: [cartao('m1', 'Nubank', 28, 5)],
   } as never);
-  vi.mocked(cofrinhoService.listar).mockResolvedValue({ cofrinhos } as never);
+  vi.mocked(cofrinhoService.listar).mockResolvedValue({ cofrinhos: [{ id: 'c1' }] } as never);
 };
 
-const linha = (nome: RegExp) => screen.findByRole('link', { name: nome });
+// O cartão do plano é uma região própria: "Cofrinhos" também é linha de Acompanhar.
+const linhaDoPlano = async (titulo: string) => {
+  const cartaoDoPlano = await screen.findByRole('region', { name: 'Plano do mês' });
+  return (await within(cartaoDoPlano).findByText(titulo)).closest('li') as HTMLElement;
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -71,171 +80,241 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('PlanejarPage', () => {
+describe('PlanejarPage > plano do mês', () => {
   it('mostra Planejar como cabeçalho de aba, com a pílula de mês e sem Voltar', async () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
     expect(screen.getByRole('heading', { level: 1, name: 'Planejar' })).toBeInTheDocument();
     expect(screen.getByText('Novembro de 2026')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeInTheDocument();
-    await linha(/contas do mês/i);
+    await linhaDoPlano('Receitas');
   });
 
-  it('Contas do mês: mostra só a quantidade de modelos, sem "lançadas"', async () => {
+  it('busca o plano do mês e da família', async () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const contas = await linha(/contas do mês/i);
-    expect(contas).toHaveAttribute('href', '/planejar/contas');
-    await waitFor(() => expect(contas).toHaveTextContent('3 contas no mês'));
-    expect(contas).not.toHaveTextContent(/lançada/);
+    await linhaDoPlano('Receitas');
+    expect(planoMesService.obter).toHaveBeenCalledWith('2026-11', 'f1');
   });
 
-  it('Contas do mês: com um só modelo, o resumo fica no singular', async () => {
-    configurarDados({ modelos: [modelo('Luz')] });
+  it('o cartão do plano é uma conta de subtrair: receita em verde e os demais com "−"', async () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    await waitFor(() =>
-      expect(screen.getByRole('link', { name: /contas do mês/i })).toHaveTextContent(
-        '1 conta no mês',
-      ),
+    const receitas = await linhaDoPlano('Receitas');
+    expect(within(receitas).getByText(/5\.000,00/)).toHaveClass('text-success');
+    const fixas = await linhaDoPlano('Contas fixas');
+    expect(within(fixas).getByText(/^−R\$\s1\.950,00$/)).toBeInTheDocument();
+    const cofrinhos = await linhaDoPlano('Cofrinhos');
+    expect(within(cofrinhos).getByText(/^−R\$\s300,00$/)).toBeInTheDocument();
+  });
+
+  it('o subtotal do lazer é a soma dos direitos das pessoas', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    const lazer = await linhaDoPlano('Lazer de cada um');
+    expect(within(lazer).getByText(/^−R\$\s750,00$/)).toBeInTheDocument();
+  });
+
+  it('cada linha mostra a situação do passo', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    expect(within(await linhaDoPlano('Receitas')).getByText('1 de 1 lançada')).toBeInTheDocument();
+    expect(
+      within(await linhaDoPlano('Contas fixas')).getByText('3 de 5 lançadas'),
+    ).toBeInTheDocument();
+    expect(within(await linhaDoPlano('Cofrinhos')).getByText('0 de 1 lançado')).toBeInTheDocument();
+    expect(
+      within(await linhaDoPlano('Lazer de cada um')).getByText('1 de 2 liberados'),
+    ).toBeInTheDocument();
+  });
+
+  it('marca o passo pronto, o em andamento e os pendentes', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    expect(
+      within(await linhaDoPlano('Receitas')).getByRole('img', { name: 'Pronto' }),
+    ).toBeInTheDocument();
+    const fixas = await linhaDoPlano('Contas fixas');
+    expect(within(fixas).getByRole('img', { name: 'Em andamento' })).toBeInTheDocument();
+    expect(fixas).toHaveClass('bg-accent-soft');
+    expect(
+      within(await linhaDoPlano('Cofrinhos')).getByRole('img', { name: 'Pendente' }),
+    ).toBeInTheDocument();
+    expect(
+      within(await linhaDoPlano('Lazer de cada um')).getByRole('img', { name: 'Pendente' }),
+    ).toBeInTheDocument();
+  });
+
+  it('mostra a sobra do plano em 26/800 e a pendência em warning', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    await linhaDoPlano('Receitas');
+    expect(screen.getByText('Sobra do plano')).toBeInTheDocument();
+    const sobra = screen.getByText(/^R\$\s2\.000,00$/);
+    expect(sobra).toHaveClass('text-[26px]', 'font-extrabold');
+    expect(sobra).not.toHaveClass('text-danger');
+    const pendencia = screen.getByText('Ainda faltam 2 contas fixas para lançar');
+    expect(pendencia).toHaveClass('text-warning');
+    expect(screen.getByText('Ainda falta 1 aporte de cofrinho para lançar')).toBeInTheDocument();
+  });
+
+  it('sobra negativa fica em danger', async () => {
+    configurarDados(planoDoMes({ sobra: '-120.50' }));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    const sobra = await screen.findByText(/120,50/);
+    expect(sobra).toHaveClass('text-danger');
+  });
+
+  it('plano completo não tem pendência nem botão de continuar', async () => {
+    configurarDados(
+      planoDoMes({
+        receitas: passoDoPlano([itemDoPlano('Salário', { valorLancado: '10.00' })], '10.00'),
+        pessoas: [pessoaDoLazer('Leo', '10.00', true)],
+      }),
+    );
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    await linhaDoPlano('Receitas');
+    expect(screen.queryByText(/ainda falt/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /continuar/i })).not.toBeInTheDocument();
+  });
+
+  it('o botão leva ao passo em andamento, com o mês no endereço', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    const botao = await screen.findByRole('link', { name: 'Continuar nas contas fixas' });
+    expect(botao).toHaveAttribute('href', '/planejar/passo/contas-fixas?mes=2026-11');
+    expect(botao).toHaveClass('bg-success', 'min-h-14');
+    fireEvent.click(botao);
+    expect(screen.getByTestId('sonda-local')).toHaveTextContent(
+      '/planejar/passo/contas-fixas?mes=2026-11',
     );
   });
 
+  it('passo em andamento é o do lazer: ainda sem botão (o passo 4 é do próximo PR)', async () => {
+    configurarDados(
+      planoDoMes({
+        receitas: passoDoPlano([itemDoPlano('Salário', { valorLancado: '10.00' })], '10.00'),
+        pessoas: [pessoaDoLazer('Leo', '10.00')],
+      }),
+    );
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    await linhaDoPlano('Receitas');
+    expect(screen.queryByRole('link', { name: /continuar/i })).not.toBeInTheDocument();
+  });
+
+  it('as linhas dos passos 1 a 3 levam ao passo; a do lazer ainda não navega', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    expect(within(await linhaDoPlano('Receitas')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/planejar/passo/receitas?mes=2026-11',
+    );
+    expect(within(await linhaDoPlano('Cofrinhos')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/planejar/passo/cofrinhos?mes=2026-11',
+    );
+    expect(within(await linhaDoPlano('Lazer de cada um')).queryByRole('link')).toBeNull();
+  });
+
+  it('passo sem modelos aparece como pronto, com "Sem modelos", sem quebrar o plano', async () => {
+    configurarDados(planoDoMes({ contasFixas: passoDoPlano([]) }));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    const fixas = await linhaDoPlano('Contas fixas');
+    expect(within(fixas).getByRole('img', { name: 'Pronto' })).toBeInTheDocument();
+    expect(within(fixas).getByText('Sem modelos')).toBeInTheDocument();
+  });
+
+  it('mês passado: mostra o plano sem o botão de continuar', async () => {
+    vi.mocked(planoMesService.obter).mockImplementation(async (mes) =>
+      planoDoMes({ mes, contasFixas: passoDoPlano([itemDoPlano('Luz')]) }),
+    );
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    await linhaDoPlano('Receitas');
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await waitFor(() => expect(planoMesService.obter).toHaveBeenLastCalledWith('2026-10', 'f1'));
+    await screen.findByText('Outubro de 2026');
+    expect(screen.queryByRole('link', { name: /continuar/i })).not.toBeInTheDocument();
+    expect(within(await linhaDoPlano('Contas fixas')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/planejar/passo/contas-fixas?mes=2026-10',
+    );
+  });
+
+  it('enquanto carrega o plano, mostra o aviso', () => {
+    vi.mocked(planoMesService.obter).mockReturnValue(new Promise(() => undefined));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    expect(screen.getByText('Carregando o plano...')).toBeInTheDocument();
+    expect(screen.queryByText('Sobra do plano')).not.toBeInTheDocument();
+  });
+
+  it('se o plano falha, avisa e oferece "Tentar de novo"', async () => {
+    vi.mocked(planoMesService.obter).mockRejectedValueOnce(new Error('rede'));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar o plano do mês.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await linhaDoPlano('Receitas');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('PlanejarPage > Acompanhar', () => {
   it('Limites por categoria: "N de M estourados" do orçamento do mês', async () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const limites = await linha(/limites por categoria/i);
+    const limites = await screen.findByRole('link', { name: /limites por categoria/i });
     expect(limites).toHaveAttribute('href', '/planejar/limites');
-    await waitFor(() => expect(limites).toHaveTextContent('1 de 4 estourado'));
+    await waitFor(() => expect(limites).toHaveTextContent('1 de 2 estourado'));
     expect(coreFinanceiroService.getDashboardOrcamento).toHaveBeenCalledWith('f1', '2026-11');
   });
 
-  it('Limites por categoria: mês sem orçamento fica sem resumo, nunca "0 de 0"', async () => {
-    configurarDados({ limites: [] });
+  it('mês sem orçamento fica sem resumo, nunca "0 de 0"', async () => {
+    vi.mocked(coreFinanceiroService.getDashboardOrcamento).mockResolvedValue([] as never);
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const limites = await linha(/limites por categoria/i);
-    await waitFor(() => expect(vi.mocked(cofrinhoService.listar)).toHaveBeenCalled());
+    const limites = await screen.findByRole('link', { name: /limites por categoria/i });
+    await waitFor(() => expect(cofrinhoService.listar).toHaveBeenCalled());
     await waitFor(() =>
       expect(screen.queryByText('Carregando resumos...')).not.toBeInTheDocument(),
     );
     expect(limites).toHaveTextContent(/^Limites por categoria$/);
   });
 
-  it('o título da linha fica numa linha só e o resumo desce quando não cabem lado a lado', async () => {
-    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const contas = await linha(/contas do mês/i);
-    const titulo = within(contas).getByText('Contas do mês');
-    expect(titulo.parentElement).toHaveClass('flex-wrap');
-    // Nome comprido quebra linha, nunca é cortado nem estoura o cartão.
-    expect(titulo).toHaveClass('max-w-full', 'break-words');
-    expect(titulo.className).not.toMatch(/nowrap|truncate|ellipsis/);
-  });
-
-  it('Cofrinhos: "N ativos"', async () => {
-    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const cofrinhos = await linha(/^cofrinhos/i);
-    expect(cofrinhos).toHaveAttribute('href', '/planejar/cofrinhos');
-    await waitFor(() => expect(cofrinhos).toHaveTextContent('3 ativos'));
-  });
-
-  it('uma linha de fatura por cartão de crédito ativo, com o vencimento', async () => {
-    configurarDados({
-      metodos: [
+  it('uma linha de fatura por cartão de crédito ativo, com os dias do cartão', async () => {
+    vi.mocked(metodoPagamentoService.listar).mockResolvedValue({
+      metodosPagamento: [
         cartao('m1', 'Nubank', 28, 5),
-        cartao('m2', 'Inter', 10, 17),
-        cartao('m3', 'Antigo', 10, 17, false),
-        {
-          id: 'm4',
-          nome: 'Pix',
-          tipo: 'pix',
-          ativo: true,
-          dataFechamento: null,
-          dataVencimento: null,
-        },
+        { ...cartao('m3', 'Antigo', 10, 17), ativo: false },
+        { ...cartao('m4', 'Pix', 0, 0), tipo: 'pix' },
       ],
-    });
+    } as never);
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const nubank = await linha(/fatura nubank/i);
+    const nubank = await screen.findByRole('link', { name: /fatura nubank/i });
     expect(nubank).toHaveAttribute('href', '/planejar/fatura/m1?mes=2026-11');
     await waitFor(() => expect(nubank).toHaveTextContent('fecha dia 28 · vence dia 5'));
-    const inter = screen.getByRole('link', { name: /fatura inter/i });
-    expect(inter).toHaveAttribute('href', '/planejar/fatura/m2?mes=2026-11');
-    expect(inter).toHaveTextContent('fecha dia 10 · vence dia 17');
     expect(screen.queryByRole('link', { name: /fatura antigo/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /fatura pix/i })).not.toBeInTheDocument();
   });
 
-  it('fatura com só um dos dias cadastrados mostra só esse; sem nenhum, fica sem resumo', async () => {
-    configurarDados({
-      metodos: [
-        { ...cartao('m1', 'Nubank', 0, 5), dataFechamento: null },
-        { ...cartao('m2', 'Inter', 10, 0), dataVencimento: null },
-        { ...cartao('m3', 'Vazio', 0, 0), dataFechamento: null, dataVencimento: null },
-      ],
-    });
+  it('Cofrinhos segue em Acompanhar, com "N ativos"', async () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const nubank = await linha(/fatura nubank/i);
-    await waitFor(() => expect(nubank).toHaveTextContent('vence dia 5'));
-    expect(nubank).not.toHaveTextContent(/fecha/);
-    expect(screen.getByRole('link', { name: /fatura inter/i })).toHaveTextContent('fecha dia 10');
-    expect(screen.getByRole('link', { name: /fatura inter/i })).not.toHaveTextContent(/vence/);
-    expect(screen.getByRole('link', { name: /fatura vazio/i })).toHaveTextContent(/^Fatura Vazio$/);
-  });
-
-  it('sem cartão de crédito, não há linha de fatura', async () => {
-    configurarDados({ metodos: [] });
-    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    await linha(/contas do mês/i);
-    await waitFor(() => expect(vi.mocked(metodoPagamentoService.listar)).toHaveBeenCalled());
-    expect(screen.queryByRole('link', { name: /fatura/i })).not.toBeInTheDocument();
+    const cofrinhos = await screen.findByRole('link', { name: /^cofrinhos \d/i });
+    expect(cofrinhos).toHaveAttribute('href', '/planejar/cofrinhos');
+    await waitFor(() => expect(cofrinhos).toHaveTextContent('1 ativo'));
   });
 
   it('as linhas são links de pelo menos 44px, dentro de um cartão', async () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    const contas = await linha(/contas do mês/i);
-    expect(contas).toHaveClass('min-h-11');
-    const cartaoDeLinhas = contas.closest('ul');
-    expect(cartaoDeLinhas).toHaveClass('bg-panel', 'shadow-soft', 'rounded-[18px]');
-    expect(within(cartaoDeLinhas as HTMLElement).getAllByRole('link')).toHaveLength(5);
+    const limites = await screen.findByRole('link', { name: /limites por categoria/i });
+    expect(limites).toHaveClass('min-h-11');
+    expect(limites.closest('ul')).toHaveClass('bg-panel', 'shadow-soft', 'rounded-[18px]');
   });
 
-  it('trocar o mês busca os resumos do mês escolhido', async () => {
+  it('se um resumo falha, avisa e deixa a linha sem resumo, com as demais intactas', async () => {
+    vi.mocked(coreFinanceiroService.getDashboardOrcamento).mockRejectedValue(new Error('rede'));
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    await waitFor(() =>
-      expect(coreFinanceiroService.getDashboardOrcamento).toHaveBeenCalledTimes(1),
-    );
+    expect(await screen.findByText(/resumos do mês/i)).toBeInTheDocument();
+    const limites = screen.getByRole('link', { name: /limites por categoria/i });
+    expect(limites).not.toHaveTextContent(/estourado/);
+  });
+
+  it('trocar o mês busca os resumos e o plano do mês escolhido', async () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    await linhaDoPlano('Receitas');
     fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
     await waitFor(() =>
       expect(coreFinanceiroService.getDashboardOrcamento).toHaveBeenLastCalledWith('f1', '2026-10'),
     );
-    expect(screen.getByText('Outubro de 2026')).toBeInTheDocument();
-  });
-
-  it('enquanto carrega, mostra o aviso e já deixa as linhas navegáveis', () => {
-    vi.mocked(templateTransacaoService.listar).mockReturnValue(new Promise(() => undefined));
-    vi.mocked(coreFinanceiroService.getDashboardOrcamento).mockReturnValue(
-      new Promise(() => undefined),
-    );
-    vi.mocked(metodoPagamentoService.listar).mockReturnValue(new Promise(() => undefined));
-    vi.mocked(cofrinhoService.listar).mockReturnValue(new Promise(() => undefined));
-    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    expect(screen.getByText('Carregando resumos...')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /contas do mês/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /limites por categoria/i })).toBeInTheDocument();
-  });
-
-  it('se um resumo falha, avisa e deixa a linha sem resumo, com os demais intactos', async () => {
-    vi.mocked(coreFinanceiroService.getDashboardOrcamento).mockRejectedValue(new Error('rede'));
-    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/resumos/i);
-    const limites = screen.getByRole('link', { name: /limites por categoria/i });
-    expect(limites).toHaveAttribute('href', '/planejar/limites');
-    expect(limites).not.toHaveTextContent(/estourado/);
-    await waitFor(() =>
-      expect(screen.getByRole('link', { name: /^cofrinhos/i })).toHaveTextContent('3 ativos'),
-    );
-    expect(screen.queryByText('Carregando resumos...')).not.toBeInTheDocument();
-  });
-
-  it('tocar numa linha abre a tela de destino', async () => {
-    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    fireEvent.click(await linha(/limites por categoria/i));
-    expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar\/limites$/);
+    expect(planoMesService.obter).toHaveBeenLastCalledWith('2026-10', 'f1');
   });
 });

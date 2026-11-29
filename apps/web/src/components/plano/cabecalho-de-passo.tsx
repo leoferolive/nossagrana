@@ -87,7 +87,7 @@ export const CabecalhoDePasso = ({
             Passo {numero} de {TOTAL_DE_PASSOS}
           </p>
         </div>
-        {acao && <div className="shrink-0 pr-3">{acao}</div>}
+        {acao && <div className="max-w-[45%] shrink-0 pr-3">{acao}</div>}
       </div>
       <Segmentos atual={numero} estados={estados} />
     </header>

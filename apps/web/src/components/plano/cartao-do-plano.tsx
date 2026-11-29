@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { caminhoDoPasso } from '../../routes/caminhos';
 import { formatBRL } from '../../utils/formatting';
 import { situacaoDosPassos, type SituacaoDoPasso } from '../../utils/plano-mes';
-import { decimalParaCentavos } from '../../utils/valor-monetario';
+import { decimalParaCentavos, valorComSinal } from '../../utils/valor-monetario';
 
 import { PASSOS_DO_PLANO, passoDoPlano } from './passos';
 import { PassoDoPlano } from './passo-do-plano';
@@ -41,7 +41,7 @@ const Sobra = ({ sobra }: { sobra: string }) => (
         decimalParaCentavos(sobra) < 0 ? 'text-danger' : 'text-text'
       }`}
     >
-      {formatBRL(sobra)}
+      {valorComSinal(sobra)}
     </p>
   </div>
 );

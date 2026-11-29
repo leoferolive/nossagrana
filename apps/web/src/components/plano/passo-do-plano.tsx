@@ -38,7 +38,8 @@ const Marcador = ({ estado, numero }: { estado: EstadoDoPasso; numero: number })
   </span>
 );
 
-const CLASSES_DA_LINHA = 'flex min-h-12 w-full items-center gap-3 px-4 py-2';
+// py-1.5: duas linhas de texto (15 e 13px) mais 12px de respiro dão 54px, dentro de 48 a 56.
+const CLASSES_DA_LINHA = 'flex min-h-12 w-full items-center gap-3 px-4 py-1.5';
 
 /**
  * Uma linha do cartão do plano: marcador de 26px (pronto, em andamento ou pendente), o passo com

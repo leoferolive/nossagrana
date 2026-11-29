@@ -1,3 +1,5 @@
+import { formatBRL } from './formatting';
+
 /** Decimal da API ("1234.50", ou "-120.50" na sobra) para centavos inteiros; ausente ou ilegível vale zero. */
 export const decimalParaCentavos = (decimal: string | null): number => {
   if (decimal === null) return 0;
@@ -45,3 +47,9 @@ export const decimalParaDigitado = (decimal: string | null): string =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+
+/** Valor em reais com o sinal "−" (U+2212) no negativo, o mesmo dos subtotais do plano. */
+export const valorComSinal = (decimal: string): string => {
+  const centavos = decimalParaCentavos(decimal);
+  return centavos < 0 ? `−${formatBRL(centavosParaDecimal(-centavos))}` : formatBRL(decimal);
+};

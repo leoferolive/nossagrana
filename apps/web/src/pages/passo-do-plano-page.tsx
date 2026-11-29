@@ -101,12 +101,11 @@ const EstadoDoPlano = ({ carregando, erro, onTentarDeNovo }: EstadoDoPlanoProps)
 const BotaoDeModelos = ({ onClick }: { onClick: () => void }) => (
   <button
     type="button"
-    aria-label="Gerenciar modelos"
     onClick={onClick}
-    className="inline-flex items-center gap-1.5 min-h-11 rounded-full px-3 text-sm font-bold text-success hover:bg-accent-soft"
+    className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-left text-sm font-bold leading-tight text-success hover:bg-accent-soft"
   >
     <IconConfiguracoes size={16} aria-hidden="true" />
-    Modelos
+    Gerenciar modelos
   </button>
 );
 

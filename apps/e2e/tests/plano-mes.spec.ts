@@ -14,8 +14,10 @@ import { abrirInicio, barraPrincipal, esperarTela, irParaAba } from '../helpers/
 const cartaoDoPlano = (page: import('@playwright/test').Page) =>
   page.getByRole('region', { name: 'Plano do mês' });
 
-/** Cria a categoria de cada tipo e os três modelos: Salário 5.000, Aluguel 1.500 e Luz 200. */
+/** Limpa os modelos padrão, cria a categoria de cada tipo e os três modelos: Salário 5.000, Aluguel 1.500 e Luz 200. */
 async function criarModelos(token: string, familiaId: string): Promise<void> {
+  // Sem os modelos padrão da família nova, as contagens "N de M" dependem só do que o teste cria.
+  await api.removerTodosOsTemplates(token, familiaId);
   const receita = await api.criarCategoria(token, familiaId, {
     nome: 'Plano Receita E2E',
     tipo: 'receita',

@@ -4,6 +4,7 @@ import {
   centavosParaDecimal,
   decimalParaCentavos,
   decimalParaDigitado,
+  valorComSinal,
   digitadoParaDecimal,
 } from './valor-monetario';
 
@@ -65,5 +66,15 @@ describe('decimalParaDigitado', () => {
     [null, '0,00'],
   ])('mostra %s como %s, sem moeda', (decimal, digitado) => {
     expect(decimalParaDigitado(decimal)).toBe(digitado);
+  });
+});
+
+describe('valorComSinal', () => {
+  it.each([
+    ['1500.00', /^R\$\s1\.500,00$/],
+    ['-120.50', /^−R\$\s120,50$/],
+    ['0.00', /^R\$\s0,00$/],
+  ])('mostra %s com o sinal "−" de verdade', (decimal, esperado) => {
+    expect(valorComSinal(decimal)).toMatch(esperado);
   });
 });

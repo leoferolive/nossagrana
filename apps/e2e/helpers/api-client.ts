@@ -330,6 +330,22 @@ export async function criarTemplate(
 }
 
 /**
+ * DELETE de todos os modelos de lançamento da família. A família nova já vem com modelos padrão
+ * (receitas e despesas), que entram nas contagens do plano do mês; o teste que conta "N de M"
+ * parte de uma família sem eles para criar exatamente os que vai usar.
+ */
+export async function removerTodosOsTemplates(token: string, familiaId: string): Promise<void> {
+  const { templates } = await request<{ templates: Array<{ id: string }> }>(
+    'GET',
+    '/api/templates-transacao',
+    { token, familiaId },
+  );
+  for (const { id } of templates) {
+    await request<void>('DELETE', `/api/templates-transacao/${id}`, { token, familiaId });
+  }
+}
+
+/**
  * DELETE /auth/account
  * Tenta excluir a conta do usuário autenticado ao fim de um teste. Hoje a API não tem essa rota
  * (404): os usuários dos testes ficam no banco do ambiente isolado, sem colidir (e-mails únicos

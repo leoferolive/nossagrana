@@ -333,7 +333,10 @@ describe('PassoDoPlanoPage > modelos', () => {
 
   it('o botão Modelos tem alvo de 44px', async () => {
     montar();
-    expect(screen.getByRole('button', { name: 'Gerenciar modelos' })).toHaveClass('min-h-11');
+    const botao = screen.getByRole('button', { name: 'Gerenciar modelos' });
+    expect(botao).toHaveClass('min-h-11');
+    expect(botao).toHaveTextContent('Gerenciar modelos');
+    expect(botao.className).not.toMatch(/nowrap|truncate/);
     await campo('Luz');
   });
 

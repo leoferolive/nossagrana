@@ -58,7 +58,7 @@ describe('PassoDoPlano', () => {
     montar({ destino: '/planejar/passo/contas-fixas?mes=2026-11' });
     const link = screen.getByRole('link');
     expect(link).toHaveAttribute('href', '/planejar/passo/contas-fixas?mes=2026-11');
-    expect(link).toHaveClass('min-h-12');
+    expect(link).toHaveClass('min-h-12', 'py-1.5');
   });
 
   it('sem destino, a linha não é link', () => {

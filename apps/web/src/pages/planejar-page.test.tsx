@@ -157,6 +157,8 @@ describe('PlanejarPage > plano do mês', () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
     const sobra = await screen.findByText(/120,50/);
     expect(sobra).toHaveClass('text-danger');
+    // O mesmo sinal "−" (U+2212) dos subtotais, não o hífen do número.
+    expect(sobra.textContent).toMatch(/^−R\$\s120,50$/);
   });
 
   it('plano completo não tem pendência nem botão de continuar', async () => {

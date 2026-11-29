@@ -26,15 +26,15 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 
 ## Checkpoint
 
-**Estado em 2026-11-17:** Entregas 1, 2 e 3 concluídas e em dev (`v1.0.63`).
-Entrega 1: #183 (correções) e #186 (base visual). Entrega 2: #188 (rotas com
-URL), #189 (barra de cinco, Mais, Planejar, cabeçalhos e tour) e #190 (testes
-E2E). Entrega 3: #191 (correções), #192 (Extrato) e #193 (Lançar). O Início
-ainda é o antigo. O desenho da Entrega 4 está aprovado e o plano do primeiro PR dela está escrito.
-**Próximo passo:** executar o
-[plano do PR 1 da Entrega 4 (backend do plano do mês)](../superpowers/plans/2026-11-29-nova-ui-entrega-4-pr1-backend.md)
-na branch `feat/nova-ui-e4-backend`. Depois, os PRs do Planejar, do passo 4 e do
-Início, cada um com plano próprio.
+**Estado em 2026-11-29:** Entregas 1, 2 e 3 concluídas. Entrega 4 em andamento:
+o backend do plano do mês está em dev (#198, `v1.0.67`). **Próximo passo:** o PR
+do Planejar com os passos 1 a 3, com plano em
+`docs/superpowers/plans/2026-11-29-nova-ui-entrega-4-pr2-planejar.md` na branch
+`feat/nova-ui-e4-planejar`. Depois, o passo 4 com "Lazer de quem" no Lançar, e o
+Início.
+
+Decisão pendente com o usuário: hoje qualquer membro da família pode liberar e
+desfazer o lazer de todos; só o direito é restrito a admin.
 
 Cada PR segue este fluxo: um subagente desenvolve, outro testa
 e valida, outro revisa e abre o PR; com o review do Codex sem pendências e o CI

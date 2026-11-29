@@ -1,6 +1,6 @@
 # Nova UI — Entrega 4: plano do mês e Início
 
-**Estado:** aguardando aprovação do usuário. **Data:** 2026-11-17.
+**Estado:** aprovado pelo usuário em 2026-11-29. **Data:** 2026-11-17.
 Direção e sistema visual: [`docs/nova-ui/README.md`](../../nova-ui/README.md)
 (seção "Plano do mês"). Roteiro das telas: [`docs/nova-ui/telas.md`](../../nova-ui/telas.md),
 seções "Início", "Planejar", "Passo 2 · Contas fixas" e "Passo 4 · Lazer de cada
@@ -28,8 +28,10 @@ o andamento do plano.
 
 ## Decisões que este desenho assume
 
-Escolhas do Claude a partir das decisões acima; entram em "Decisões fechadas"
-do README quando este desenho for aprovado.
+Escolhas do Claude a partir das decisões acima, aprovadas com este desenho; estão
+em "Decisões fechadas" do README (itens 31 a 35). O plano do PR 1 detalha o
+que o desenho deixou em aberto (dono do lazer em três estados, categoria de
+lazer por papel, despesa liberada protegida).
 
 | Assunto                   | Escolha                                                                                                                                                                                                    |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

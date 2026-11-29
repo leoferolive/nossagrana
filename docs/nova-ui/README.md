@@ -30,9 +30,11 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 Entrega 1: #183 (correções) e #186 (base visual). Entrega 2: #188 (rotas com
 URL), #189 (barra de cinco, Mais, Planejar, cabeçalhos e tour) e #190 (testes
 E2E). Entrega 3: #191 (correções), #192 (Extrato) e #193 (Lançar). O Início
-ainda é o antigo. O desenho da Entrega 4 está escrito. **Próximo passo:** o usuário aprovar o
-[desenho da Entrega 4](../superpowers/specs/2026-11-17-nova-ui-entrega-4-design.md);
-em seguida, o plano do primeiro PR dela (backend do plano do mês).
+ainda é o antigo. O desenho da Entrega 4 está aprovado e o plano do primeiro PR dela está escrito.
+**Próximo passo:** executar o
+[plano do PR 1 da Entrega 4 (backend do plano do mês)](../superpowers/plans/2026-11-29-nova-ui-entrega-4-pr1-backend.md)
+na branch `feat/nova-ui-e4-backend`. Depois, os PRs do Planejar, do passo 4 e do
+Início, cada um com plano próprio.
 
 Cada PR segue este fluxo: um subagente desenvolve, outro testa
 e valida, outro revisa e abre o PR; com o review do Codex sem pendências e o CI
@@ -105,6 +107,11 @@ Sai em três PRs em sequência: correções, Extrato e Lançar. Desenho em
 
 ### Entrega 4 — Plano do mês e Início
 
+Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passos
+1 a 3; passo 4 e "Lazer de quem" no Lançar; Início. Desenho em
+[`2026-11-17-nova-ui-entrega-4-design.md`](../superpowers/specs/2026-11-17-nova-ui-entrega-4-design.md).
+
+- [x] 2026-11-29 — Desenho da Entrega 4 aprovado pelo usuário
 - [ ] Backend: direito de lazer por membro
 - [ ] Backend: de quem é cada gasto de lazer
 - [ ] Planejar com os quatro passos e a sobra do plano
@@ -273,6 +280,8 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
   (`v1.0.63`).
 - 2026-11-17 — O usuário respondeu as duas perguntas do plano do mês (lazer e
   fatura que vence no mês). Desenho da Entrega 4 escrito, aguardando aprovação.
+- 2026-11-29 — Desenho da Entrega 4 aprovado pelo usuário (decisões 29 a 35).
+  Plano do PR 1 da entrega (backend do plano do mês) escrito.
 
 ## Decisões fechadas
 
@@ -306,11 +315,19 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 | 26  | Aviso "lançado" com "Desfazer" por 6 segundos; exclusão confirmada num painel do app                                                                                   | Hoje nada avisa que salvou, e a exclusão usa a confirmação nativa do navegador                                                                                                                                                                        |
 | 27  | Microfone visível ao lado do valor, além do toque longo no "+"                                                                                                         | O toque longo ninguém descobre sozinho                                                                                                                                                                                                                |
 | 28  | "Lazer de quem" fica para a Entrega 4                                                                                                                                  | Depende do direito de lazer por pessoa, que é backend da Entrega 4                                                                                                                                                                                    |
+| 29  | O lazer é uma despesa da família tirada do saldo do mês para cada pessoa; gasto de lazer fora do cartão sai da conta de lazer de cada um e não é lançado               | Decisão do usuário (2026-11-17)                                                                                                                                                                                                                       |
+| 30  | A fatura que vence no mês M é a do mês de referência M−1 quando o vencimento é no dia do fechamento ou antes; senão, a do próprio mês M                                | Decisão do usuário (2026-11-17); exemplo: fecha 25, vence 5 → a que vence em 05/11 é a de referência outubro                                                                                                                                          |
+| 31  | "Confirmar lazer" lança, por pessoa, uma despesa de Lazer no valor disponível (direito − lazer dela no cartão), nunca negativa                                         | Somado ao lazer do cartão, sai do saldo exatamente o direito                                                                                                                                                                                          |
+| 32  | De quem é um gasto de lazer: uma pessoa, "da família" (não desconta de ninguém) ou, sem indicação, quem lançou                                                         | O lazer no cartão é de quem usou, que nem sempre é quem lançou                                                                                                                                                                                        |
+| 33  | A categoria de lazer é marcada por papel, não pelo nome                                                                                                                | Nome de categoria muda (a migration 0014 renomeou as padrão)                                                                                                                                                                                          |
+| 34  | Direito de lazer fixo por pessoa, editável por admin; uma liberação por pessoa e mês, só no mês corrente, com refazer e desfazer                                       | Espelha a planilha e evita lançar o lazer duas vezes                                                                                                                                                                                                  |
+| 35  | O lançamento guarda o modelo de origem; é isso que diz se uma conta do mês já foi lançada                                                                              | Casar pelo nome erra quando o modelo é renomeado                                                                                                                                                                                                      |
 
 As decisões 13 a 16 foram escolhidas pelo Claude em 2026-11-15, por delegação do
 usuário. As decisões 17 a 23 foram propostas pelo Claude no desenho da Entrega 2,
 que o usuário aprovou em 2026-11-16. As decisões 24 a 28 vieram do desenho da Entrega 3,
-aprovado no mesmo dia.
+aprovado no mesmo dia. As decisões 29 e 30 são do usuário; as 31 a 35 vieram do
+desenho da Entrega 4, aprovado em 2026-11-29.
 
 `docs/AUDIT-UX.md` (2026-03) e `docs/wireframes/` são anteriores a esta direção;
 onde divergirem, vale este arquivo.

@@ -109,17 +109,25 @@ const BotaoDeModelos = ({ onClick }: { onClick: () => void }) => (
   </button>
 );
 
+const motivoDoBloqueio = ({ enviando, invalidos }: Lancamento): string => {
+  if (enviando) return 'Lançando, aguarde';
+  if (invalidos.size > 0) return 'Corrija os valores inválidos para lançar';
+  return 'Preencha ao menos um valor';
+};
+
 const RodapeDoLancamento = ({
   dados,
   lancamento,
 }: Pick<CorpoDoPassoProps, 'dados' | 'lancamento'>) => {
   const { quantidadePreenchida, enviando } = lancamento;
+  const bloqueado = enviando || quantidadePreenchida === 0 || lancamento.invalidos.size > 0;
   return (
     <RodapeDePasso
       resumo={`${quantidadePreenchida} ${porQuantidade(quantidadePreenchida, dados.preenchido)}`}
       total={formatBRL(centavosParaDecimal(lancamento.totalEmCentavos))}
       rotuloDoBotao={enviando ? 'Lançando...' : 'Lançar'}
-      desabilitado={enviando || quantidadePreenchida === 0}
+      desabilitado={bloqueado}
+      motivo={motivoDoBloqueio(lancamento)}
       onLancar={() => void lancamento.lancar()}
     />
   );

@@ -25,31 +25,40 @@ export const CampoDeValorEmLista = ({
   invalido = false,
 }: CampoDeValorEmListaProps) => {
   const id = useId();
+  const idDoErro = `${id}-erro`;
   return (
-    <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
-      <label
-        htmlFor={id}
-        className="min-w-0 flex-1 break-words text-[15px] font-semibold text-text"
-      >
-        {nome}
-      </label>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span aria-hidden="true" className="text-sm font-bold text-text-dim">
-          R$
-        </span>
-        <input
-          id={id}
-          type="text"
-          inputMode="decimal"
-          value={valor}
-          placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
-          aria-invalid={invalido || undefined}
-          className={`${CAMPO_CLASSES} !w-[124px] !bg-bg text-right font-bold tabular-nums focus:!bg-panel ${
-            invalido ? '!border-danger' : ''
-          }`}
-        />
+    <div className="px-4 py-2">
+      <div className="flex min-h-14 items-center justify-between gap-3">
+        <label
+          htmlFor={id}
+          className="min-w-0 flex-1 break-words text-[15px] font-semibold text-text"
+        >
+          {nome}
+        </label>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span aria-hidden="true" className="text-sm font-bold text-text-dim">
+            R$
+          </span>
+          <input
+            id={id}
+            type="text"
+            inputMode="decimal"
+            value={valor}
+            placeholder={placeholder}
+            onChange={(e) => onChange(e.target.value)}
+            aria-invalid={invalido || undefined}
+            aria-describedby={invalido ? idDoErro : undefined}
+            className={`${CAMPO_CLASSES} !w-[124px] !bg-bg text-right font-bold tabular-nums focus:!bg-panel ${
+              invalido ? '!border-danger' : ''
+            }`}
+          />
+        </div>
       </div>
+      {invalido && (
+        <p id={idDoErro} className="pb-1 text-right text-[13px] font-semibold text-danger">
+          Valor inválido: use até 2 casas decimais, como 130,40.
+        </p>
+      )}
     </div>
   );
 };

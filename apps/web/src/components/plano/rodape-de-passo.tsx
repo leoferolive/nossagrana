@@ -6,6 +6,8 @@ interface RodapeDePassoProps {
   rotuloDoBotao: string;
   onLancar: () => void;
   desabilitado?: boolean;
+  /** Por que o botão está desabilitado; lido pelos leitores de tela junto do botão. */
+  motivo?: string;
 }
 
 /**
@@ -18,6 +20,7 @@ export const RodapeDePasso = ({
   rotuloDoBotao,
   onLancar,
   desabilitado = false,
+  motivo,
 }: RodapeDePassoProps) => (
   <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-border bg-panel px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3">
     <div className="min-w-0">
@@ -28,9 +31,15 @@ export const RodapeDePasso = ({
       type="button"
       onClick={onLancar}
       disabled={desabilitado}
+      aria-describedby={desabilitado && motivo ? 'motivo-do-rodape' : undefined}
       className="h-[54px] shrink-0 rounded-2xl bg-success px-8 text-base font-extrabold text-white transition-colors hover:bg-success-strong disabled:cursor-not-allowed disabled:opacity-50"
     >
       {rotuloDoBotao}
     </button>
+    {desabilitado && motivo && (
+      <span id="motivo-do-rodape" className="sr-only">
+        {motivo}
+      </span>
+    )}
   </div>
 );

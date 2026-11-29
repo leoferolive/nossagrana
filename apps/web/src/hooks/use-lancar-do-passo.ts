@@ -52,7 +52,7 @@ export const useLancarDoPasso = ({ familiaId, mes, dados, pendentes }: Opcoes) =
   const totalEmCentavos = preenchidos.reduce((s, item) => s + decimalParaCentavos(item.valor), 0);
 
   const lancar = async () => {
-    if (travado.current || preenchidos.length === 0) return;
+    if (travado.current || preenchidos.length === 0 || invalidos.size > 0) return;
     travado.current = true;
     setEnviando(true);
     setErro(null);

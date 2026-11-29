@@ -216,6 +216,41 @@ describe('PassoDoPlanoPage > rodapé e lançar', () => {
     );
   });
 
+  it('lança no mês do endereço, não no corrente (relógio em novembro, passo de dezembro)', async () => {
+    montar('contas-fixas', '2026-12');
+    await digitar('Luz', '10');
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar' }));
+    await waitFor(() => expect(templateTransacaoService.aplicar).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(templateTransacaoService.aplicar).mock.calls[0]?.[1].mesReferencia).toBe(
+      '2026-12',
+    );
+  });
+
+  it('campo inválido trava o Lançar, explica o formato e não apaga nada', async () => {
+    montar();
+    await digitar('Luz', '130,40');
+    await digitar('Gás', '12,345');
+    const botao = screen.getByRole('button', { name: 'Lançar' });
+    expect(botao).toBeDisabled();
+    const mensagem = screen.getByText(/até 2 casas decimais/);
+    expect(screen.getByLabelText('Gás')).toHaveAttribute('aria-describedby', mensagem.id);
+    expect(screen.getByLabelText('Gás')).toHaveValue('12,345');
+    expect(screen.getByLabelText('Luz')).toHaveValue('130,40');
+    fireEvent.click(botao);
+    expect(templateTransacaoService.aplicar).not.toHaveBeenCalled();
+    await digitar('Gás', '12,34');
+    expect(screen.queryByText(/até 2 casas decimais/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lançar' })).toBeEnabled();
+  });
+
+  it('o botão desabilitado aponta o motivo por aria-describedby', async () => {
+    montar();
+    await campo('Luz');
+    const botao = screen.getByRole('button', { name: 'Lançar' });
+    const motivo = document.getElementById(botao.getAttribute('aria-describedby') ?? '');
+    expect(motivo).toHaveTextContent('Preencha ao menos um valor');
+  });
+
   it('lançar duas vezes rápido grava um lote só', async () => {
     let concluir: () => void = () => undefined;
     vi.mocked(templateTransacaoService.aplicar).mockReturnValue(

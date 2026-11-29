@@ -56,9 +56,9 @@ export const PassoRota = () => {
   const { passo } = useParams();
   const [params] = useSearchParams();
   if (!ehChaveDoPasso(passo)) return <Navigate to={CAMINHOS.planejar} replace />;
-  return (
-    <PassoDoPlanoPage familiaId={familiaId} passo={passo} mes={mesOuCorrente(params.get('mes'))} />
-  );
+  const mes = mesOuCorrente(params.get('mes'));
+  // `key`: o que foi digitado num passo ou mês não pode seguir para outro.
+  return <PassoDoPlanoPage key={`${passo}-${mes}`} familiaId={familiaId} passo={passo} mes={mes} />;
 };
 
 export const LimitesRota = () => {

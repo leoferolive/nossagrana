@@ -79,6 +79,46 @@ export class DrizzlePlanoMesRepository implements PlanoMesRepository {
       .orderBy(asc(usuarioFamilia.dataEntrada), asc(users.nome));
   }
 
+  async travarMembro(input: {
+    familiaId: string;
+    usuarioId: string;
+  }): Promise<MembroDoPlano | null> {
+    const [membro] = await this.database
+      .select({
+        usuarioId: usuarioFamilia.usuarioId,
+        nome: users.nome,
+        direitoLazer: usuarioFamilia.direitoLazer,
+      })
+      .from(usuarioFamilia)
+      .innerJoin(users, eq(usuarioFamilia.usuarioId, users.id))
+      .where(
+        and(
+          eq(usuarioFamilia.familiaId, input.familiaId),
+          eq(usuarioFamilia.usuarioId, input.usuarioId),
+        ),
+      )
+      .for('update', { of: usuarioFamilia });
+    return membro ?? null;
+  }
+
+  async definirDireitoLazer(input: {
+    familiaId: string;
+    usuarioId: string;
+    valor: string;
+  }): Promise<boolean> {
+    const atualizados = await this.database
+      .update(usuarioFamilia)
+      .set({ direitoLazer: input.valor })
+      .where(
+        and(
+          eq(usuarioFamilia.familiaId, input.familiaId),
+          eq(usuarioFamilia.usuarioId, input.usuarioId),
+        ),
+      )
+      .returning({ usuarioId: usuarioFamilia.usuarioId });
+    return atualizados.length > 0;
+  }
+
   async buscarCategoriaLazerId(input: { familiaId: string }): Promise<string | null> {
     const [achada] = await this.database
       .select({ id: categorias.id })

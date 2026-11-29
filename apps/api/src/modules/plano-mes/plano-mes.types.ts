@@ -1,3 +1,6 @@
+import type { IdempotenciaRepository } from '../../shared/idempotencia/idempotencia.types.js';
+import type { LiberacaoLazerConsulta, TransacaoRepository } from '../transacao/transacao.types.js';
+
 /** Modelo de lançamento ativo da família (uma conta do plano). */
 export interface ModeloDoPlano {
   id: string;
@@ -70,4 +73,65 @@ export interface PlanoMesRepository {
     mesesReferencia: string[];
   }): Promise<CompraDeLazer[]>;
   listarLiberacoes(input: { familiaId: string; mesReferencia: string }): Promise<LiberacaoDoMes[]>;
+  /**
+   * Dentro de uma unidade de trabalho: trava a linha do vínculo (`FOR UPDATE`),
+   * que serializa liberações da mesma pessoa, e devolve o membro, ou `null`
+   * quando ele não é (mais) da família.
+   */
+  travarMembro(input: { familiaId: string; usuarioId: string }): Promise<MembroDoPlano | null>;
+  /** Grava o direito de lazer de um membro; `false` quando ele não é da família. */
+  definirDireitoLazer(input: {
+    familiaId: string;
+    usuarioId: string;
+    valor: string;
+  }): Promise<boolean>;
 }
+
+/** Liberação do lazer de uma pessoa num mês, com os valores de quando foi feita. */
+export interface LiberacaoLazer extends LiberacaoDoMes {
+  familiaId: string;
+  mesReferencia: string;
+  liberadoPor: string;
+}
+
+export interface NovaLiberacaoLazer {
+  familiaId: string;
+  usuarioId: string;
+  mesReferencia: string;
+  direito: string;
+  desconto: string;
+  valor: string;
+  transacaoId: string | null;
+  liberadoPor: string;
+}
+
+export interface LiberacaoLazerAtualizada {
+  id: string;
+  familiaId: string;
+  direito: string;
+  desconto: string;
+  valor: string;
+  transacaoId: string | null;
+  liberadoPor: string;
+  liberadoEm: Date;
+}
+
+/** Escritas da liberação do lazer; toda busca é restrita à família. */
+export interface LiberacaoLazerRepository extends LiberacaoLazerConsulta {
+  buscar(input: {
+    familiaId: string;
+    usuarioId: string;
+    mesReferencia: string;
+  }): Promise<LiberacaoLazer | null>;
+  criar(input: NovaLiberacaoLazer): Promise<LiberacaoLazer>;
+  atualizar(input: LiberacaoLazerAtualizada): Promise<LiberacaoLazer | null>;
+  remover(input: { id: string; familiaId: string }): Promise<boolean>;
+}
+
+/** Repositórios da unidade de trabalho da liberação: tudo no mesmo commit/rollback. */
+export type LiberacaoRepositorios = {
+  planoMes: PlanoMesRepository;
+  liberacoes: LiberacaoLazerRepository;
+  transacoes: TransacaoRepository;
+  idempotencia: IdempotenciaRepository;
+};

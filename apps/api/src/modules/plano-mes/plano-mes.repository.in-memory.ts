@@ -1,3 +1,5 @@
+import type { ParticipanteInMemory } from '../../shared/unit-of-work/unit-of-work.types.js';
+import { InMemoryLiberacaoLazerRepository } from './plano-mes.liberacao.repository.js';
 import type {
   CompraDeLazer,
   LancadoDoModelo,
@@ -28,13 +30,24 @@ export interface CompraSemeada extends CompraDeLazer, DaFamilia {
  * Fake do repositório do plano do mês: guarda o que o teste semeia e filtra
  * por família como o banco faria (a família errada nunca enxerga o registro).
  */
-export class InMemoryPlanoMesRepository implements PlanoMesRepository {
+export class InMemoryPlanoMesRepository
+  implements PlanoMesRepository, ParticipanteInMemory<InMemoryPlanoMesRepository>
+{
   private readonly modelos: Array<ModeloDoPlano & DaFamilia> = [];
   private readonly lancamentos: LancamentoDeModelo[] = [];
   private readonly membros: Array<MembroDoPlano & DaFamilia> = [];
   private readonly categoriasLazer = new Map<string, string>();
   private readonly compras: CompraSemeada[] = [];
-  private readonly liberacoes: Array<LiberacaoDoMes & DaFamilia & { mesReferencia: string }> = [];
+
+  /** As liberações vivem num repositório só, que a guarda de transações e a unidade de trabalho também usam. */
+  constructor(private readonly liberacoes = new InMemoryLiberacaoLazerRepository()) {}
+
+  /** Leituras e direito não são transacionais neste fake: a unidade usa o próprio objeto. */
+  abrirStaging(): InMemoryPlanoMesRepository {
+    return this;
+  }
+
+  publicar(): void {}
 
   semearModelo(modelo: ModeloDoPlano & DaFamilia): void {
     this.modelos.push(modelo);
@@ -56,8 +69,10 @@ export class InMemoryPlanoMesRepository implements PlanoMesRepository {
     this.compras.push(compra);
   }
 
-  semearLiberacao(liberacao: LiberacaoDoMes & DaFamilia & { mesReferencia: string }): void {
-    this.liberacoes.push(liberacao);
+  semearLiberacao(
+    liberacao: LiberacaoDoMes & DaFamilia & { mesReferencia: string; liberadoPor?: string },
+  ): void {
+    this.liberacoes.semear({ liberadoPor: 'semente', ...liberacao });
   }
 
   async listarModelosAtivos(input: { familiaId: string }): Promise<ModeloDoPlano[]> {
@@ -106,8 +121,30 @@ export class InMemoryPlanoMesRepository implements PlanoMesRepository {
     familiaId: string;
     mesReferencia: string;
   }): Promise<LiberacaoDoMes[]> {
-    return this.liberacoes.filter(
-      (l) => l.familiaId === input.familiaId && l.mesReferencia === input.mesReferencia,
+    return this.liberacoes.listarDoMes(input);
+  }
+
+  async travarMembro(input: {
+    familiaId: string;
+    usuarioId: string;
+  }): Promise<MembroDoPlano | null> {
+    return (
+      this.membros.find(
+        (m) => m.familiaId === input.familiaId && m.usuarioId === input.usuarioId,
+      ) ?? null
     );
+  }
+
+  async definirDireitoLazer(input: {
+    familiaId: string;
+    usuarioId: string;
+    valor: string;
+  }): Promise<boolean> {
+    const indice = this.membros.findIndex(
+      (m) => m.familiaId === input.familiaId && m.usuarioId === input.usuarioId,
+    );
+    if (indice === -1) return false;
+    this.membros[indice] = { ...this.membros[indice]!, direitoLazer: input.valor };
+    return true;
   }
 }

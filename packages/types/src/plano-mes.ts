@@ -85,3 +85,44 @@ export type PlanoMes = z.infer<typeof planoMesSchema>;
 
 export const planoMesResponseSchema = z.object({ data: planoMesSchema });
 export type PlanoMesResponse = z.infer<typeof planoMesResponseSchema>;
+
+/** Direito de lazer: decimal não negativo com até 2 casas, cabe em `numeric(14,2)`. */
+const direitoSchema = z
+  .string()
+  .regex(/^\d{1,12}(\.\d{1,2})?$/, 'Valor inválido: use decimal não negativo, ex.: 500.00');
+
+export const planoMesUsuarioParamsSchema = z.object({ usuarioId: z.guid() });
+export type PlanoMesUsuarioParams = z.infer<typeof planoMesUsuarioParamsSchema>;
+
+export const planoMesDireitoLazerRequestSchema = z.object({ valor: direitoSchema });
+export type PlanoMesDireitoLazerRequest = z.infer<typeof planoMesDireitoLazerRequestSchema>;
+
+export const planoMesDireitoLazerResponseSchema = z.object({
+  data: z.object({ usuarioId: z.guid(), direito: valorSchema }),
+});
+export type PlanoMesDireitoLazerResponse = z.infer<typeof planoMesDireitoLazerResponseSchema>;
+
+export const planoMesLiberarLazerRequestSchema = z.object({
+  mes: mesSchema,
+  usuarioIds: z.array(z.guid()).min(1).max(20),
+});
+export type PlanoMesLiberarLazerRequest = z.infer<typeof planoMesLiberarLazerRequestSchema>;
+
+/** `liberada`: primeira liberação do mês; `refeita`: a liberação já existia e foi recalculada. */
+export const planoMesLiberacaoResultadoSchema = z.object({
+  usuarioId: z.guid(),
+  acao: z.enum(['liberada', 'refeita']),
+  direito: valorSchema,
+  desconto: valorSchema,
+  valor: valorSchema,
+  transacaoId: z.guid().nullable(),
+});
+export type PlanoMesLiberacaoResultado = z.infer<typeof planoMesLiberacaoResultadoSchema>;
+
+export const planoMesLiberarLazerResponseSchema = z.object({
+  data: z.object({ mes: mesSchema, liberacoes: z.array(planoMesLiberacaoResultadoSchema) }),
+});
+export type PlanoMesLiberarLazerResponse = z.infer<typeof planoMesLiberarLazerResponseSchema>;
+
+export const planoMesDesfazerLazerQuerySchema = z.object({ mes: mesSchema });
+export type PlanoMesDesfazerLazerQuery = z.infer<typeof planoMesDesfazerLazerQuerySchema>;

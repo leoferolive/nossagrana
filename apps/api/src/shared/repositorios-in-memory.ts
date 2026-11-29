@@ -46,6 +46,12 @@ declare module 'fastify' {
   }
 }
 
+/** O plano do mês lê as liberações do mesmo repositório que a guarda de transações e a liberação gravam. */
+function liberacoesEPlanoDoMes() {
+  const liberacoesLazer = new InMemoryLiberacaoLazerRepository();
+  return { liberacoesLazer, planoMes: new InMemoryPlanoMesRepository(liberacoesLazer) };
+}
+
 export function criarRepositoriosInMemoryCompartilhados(): RepositoriosInMemoryCompartilhados {
   return {
     categorias: new InMemoryCategoriaRepository(),
@@ -55,8 +61,7 @@ export function criarRepositoriosInMemoryCompartilhados(): RepositoriosInMemoryC
     transacoes: new InMemoryTransacaoRepository(),
     idempotencia: new InMemoryIdempotenciaRepository(),
     familias: new InMemoryFamiliaRepository(),
-    liberacoesLazer: new InMemoryLiberacaoLazerRepository(),
-    planoMes: new InMemoryPlanoMesRepository(),
+    ...liberacoesEPlanoDoMes(),
     tokensRevogados: new InMemoryRevokedTokenRepository(),
   };
 }

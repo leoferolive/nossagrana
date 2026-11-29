@@ -30,10 +30,11 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 Entrega 1: #183 (correções) e #186 (base visual). Entrega 2: #188 (rotas com
 URL), #189 (barra de cinco, Mais, Planejar, cabeçalhos e tour) e #190 (testes
 E2E). Entrega 3: #191 (correções), #192 (Extrato) e #193 (Lançar). O Início
-ainda é o antigo. **Próximo passo:** o desenho da Entrega 4 (plano do mês e
-Início), que precisa de aprovação do usuário antes de qualquer código. Ele
-depende de duas decisões em aberto: o que "Confirmar lazer" gera e como
-converter "fatura que vence no mês" no mês de referência (seção "Plano do mês").
+ainda é o antigo. O desenho da Entrega 4 está aprovado e o plano do primeiro PR dela está escrito.
+**Próximo passo:** executar o
+[plano do PR 1 da Entrega 4 (backend do plano do mês)](../superpowers/plans/2026-11-29-nova-ui-entrega-4-pr1-backend.md)
+na branch `feat/nova-ui-e4-backend`. Depois, os PRs do Planejar, do passo 4 e do
+Início, cada um com plano próprio.
 
 Cada PR segue este fluxo: um subagente desenvolve, outro testa
 e valida, outro revisa e abre o PR; com o review do Codex sem pendências e o CI
@@ -106,8 +107,13 @@ Sai em três PRs em sequência: correções, Extrato e Lançar. Desenho em
 
 ### Entrega 4 — Plano do mês e Início
 
-- [ ] Backend: direito de lazer por membro
-- [ ] Backend: de quem é cada gasto de lazer
+Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passos
+1 a 3; passo 4 e "Lazer de quem" no Lançar; Início. Desenho em
+[`2026-11-17-nova-ui-entrega-4-design.md`](../superpowers/specs/2026-11-17-nova-ui-entrega-4-design.md).
+
+- [x] 2026-11-29 — Desenho da Entrega 4 aprovado pelo usuário
+- [x] 2026-11-29 — Backend: direito de lazer por membro
+- [x] 2026-11-29 — Backend: de quem é cada gasto de lazer
 - [ ] Planejar com os quatro passos e a sobra do plano
 - [ ] Passos 1 a 3 sobre os modelos de lançamento existentes
 - [ ] Passo 4: lazer de cada um
@@ -272,6 +278,18 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-17 — Entrega 3, PR 3 (Lançar), forma de pagamento inativa: na edição, a forma de pagamento que o lançamento já tem aparece como chip mesmo desativada ("Nome (inativo)", ou "Forma de pagamento (inativa)" quando a lista só traz as ativas), e tocar nela a desmarca (`metodoPagamentoId: null`); o bloco "Pago com" aparece sempre que houver forma ativa ou essa. A API aceita as duas coisas (`PATCH` mantém o mesmo vínculo inativo e aceita nulo; só vínculo novo ou alterado exige método ativo). Lançamento novo continua sem oferecer forma inativa.
 - 2026-11-17 — Entrega 3 concluída: #191, #192 e #193 mergeados e em dev
   (`v1.0.63`).
+- 2026-11-17 — O usuário respondeu as duas perguntas do plano do mês (lazer e
+  fatura que vence no mês). Desenho da Entrega 4 escrito, aguardando aprovação.
+- 2026-11-29 — Desenho da Entrega 4 aprovado pelo usuário (decisões 29 a 35).
+  Plano do PR 1 da entrega (backend do plano do mês) escrito.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 1: regras puras do plano do mês. `mesDeVencimento` (em `mes-referencia.service.ts`) diz em que mês vence a fatura de um mês de referência (vencimento no dia do fechamento ou antes: mês seguinte; depois: o próprio mês; cartão sem os dois dias: o próprio mês); `donoDoLazer`, `disponivelDoLazer` e `sobraDoPlano` (em `modules/plano-mes/plano-mes.regras.ts`) trabalham em centavos inteiros.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 2: banco do plano do mês. `0016_plano_mes_colunas` acrescenta `usuario_familia.direito_lazer`, `categorias.papel` (índice único parcial: uma categoria de lazer por família), `transacoes.lazer_de_usuario_id`, `lazer_da_familia` e `template_id` (FK composta por família, SET NULL só na coluna do modelo) e a tabela `liberacoes_lazer` (única por família + pessoa + mês). O dono do lazer e a pessoa da liberação referenciam `users`, não `usuario_familia`: remover um membro apaga só o vínculo, e uma FK composta bloquearia a saída (ou, com SET NULL, passaria o gasto dele para quem lançou); ser membro atual é validado na escrita. `0017_categoria_lazer_papel` marca a categoria de despesa "Lazer" ativa de cada família que tem uma só; `0018_template_origem_lancamentos` liga ao modelo os lançamentos do mês corrente que batem exatamente com um único modelo (aporte de cofrinho pelo cofrinho). Família nova marca a "Lazer" padrão com o papel.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 3: lançamentos com dono do lazer e modelo de origem. `POST` e `PATCH /transacoes` aceitam `lazerDeUsuarioId` e `lazerDaFamilia` (juntos: 400); o dono precisa ser membro atual (`membro` no `ReferenciaOwnershipValidator`, 422 `REFERENCIA_INVALIDA`), exceto o mesmo dono já gravado numa edição; parcelas e repetições herdam o dono; na edição, campo não enviado mantém o gravado, `null` remove o dono e enviar um limpa o outro. A resposta devolve `lazerDeUsuarioId`, `lazerDaFamilia` e `templateId`. O `aplicar` dos modelos grava `templateId` no lançamento e no aporte de cofrinho. Editar ou excluir a despesa de uma liberação de lazer responde 409 `LANCAMENTO_DE_LIBERACAO_LAZER` (consulta injetada no serviço; a tabela de liberações é preenchida na tarefa 5).
+- 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 4: resumo do plano do mês. `GET /api/plano-mes?mes=AAAA-MM` devolve `{ data }` com os passos 1 a 3 (modelos ativos de receita, de despesa sem cofrinho e com cofrinho; cada item diz se tem lançamento do modelo com o mês de referência do plano e o valor lançado, que soma se o modelo foi aplicado mais de uma vez; o subtotal usa o lançado ou o padrão do que falta), o passo 4 (cada membro atual com direito, desconto, compras descontadas, disponível, excedente e a liberação do mês) e a sobra (`receitas − fixas − cofrinhos − soma dos direitos`, em centavos inteiros). O desconto soma as compras de lazer no crédito cuja fatura vence no mês (`mesDeVencimento`, conferido por cartão); cartão sem os dois dias conta no próprio mês e vem em `cartoesSemDias`; sem categoria de lazer, `categoriaLazerConfigurada: false` e nenhum desconto. Qualquer mês é legível (a regra de só o mês corrente vale para liberar, na tarefa 5). Os testes cobrem o serviço com InMemory (duas famílias), a rota e o repositório Drizzle no PostgreSQL.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), tarefa 5: direito e liberação do lazer. `PUT /plano-mes/direito-lazer/:usuarioId` (admin da família; membro atual; valor ≥ 0; senão 403 `APENAS_ADMIN` ou 422). `POST /plano-mes/lazer` `{ mes, usuarioIds }` libera ou refaz cada pessoa numa transação só, com `Idempotency-Key`: lança uma despesa na categoria de lazer com o disponível (direito − lazer do cartão na fatura que vence no mês), dono = a pessoa, data de hoje em São Paulo, sem forma de pagamento. Disponível zero grava a liberação sem despesa. Refazer atualiza a mesma despesa e a mesma liberação (X→Y, X→0 apaga a despesa depois de desligá-la, 0→X cria a despesa e liga) e guarda `liberado_por` e `liberado_em` da última vez; a data da despesa não muda. `DELETE /plano-mes/lazer/:usuarioId?mes=` apaga a liberação e depois a despesa (a FK da liberação a protege). Só o mês corrente escreve (409 `MES_FECHADO_PARA_LAZER`); sem categoria de lazer, 409 `CATEGORIA_LAZER_AUSENTE`. A corrida de duas liberações da mesma pessoa é serializada travando a linha de `usuario_familia` (`FOR UPDATE`, pessoas em ordem de id): a segunda vê a liberação já gravada e vira refazer, e o índice único fica como última barreira (409 `LIBERACAO_DUPLICADA`). Snapshot do mês vira divergente depois do commit, só em execução nova. As liberações têm uma fonte só nos testes de rota (`liberacoesLazer`), lida pelo resumo, pela liberação e pela guarda de editar/excluir.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), revisão: a 0018 compara tudo como texto (sem cast de `mes_referencia` que pudesse derrubar a subida da API; linha malformada é ignorada); a categoria de lazer desativada conta como não configurada (resumo e 409 `CATEGORIA_LAZER_AUSENTE`); a tradução do 23505 em `LIBERACAO_DUPLICADA` ganhou teste PostgreSQL.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), revisão: `docs/security/OWNERSHIP-REFERENCIAS.md` registra `lazerDeUsuarioId`, os `usuarioIds` do plano do mês, as chaves compostas novas e a exceção da chave simples para o dono do lazer e `liberacoes_lazer.usuario_id`, com o motivo e onde a posse é validada.
+- 2026-11-29 — Entrega 4, PR 1 (Backend), revisão do Codex: o valor monetário que o plano do mês lê (direito de lazer, valor de transação, valor padrão e valor do aplicar dos modelos) passou a ter no máximo 10 dígitos inteiros, a faixa do `paraCentavos`, num schema só (`valorMonetarioSchema`, mensagem com o valor recebido e o esperado); 11 dígitos dão 400 em vez de 500.
 
 ## Decisões fechadas
 
@@ -305,11 +323,19 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 | 26  | Aviso "lançado" com "Desfazer" por 6 segundos; exclusão confirmada num painel do app                                                                                   | Hoje nada avisa que salvou, e a exclusão usa a confirmação nativa do navegador                                                                                                                                                                        |
 | 27  | Microfone visível ao lado do valor, além do toque longo no "+"                                                                                                         | O toque longo ninguém descobre sozinho                                                                                                                                                                                                                |
 | 28  | "Lazer de quem" fica para a Entrega 4                                                                                                                                  | Depende do direito de lazer por pessoa, que é backend da Entrega 4                                                                                                                                                                                    |
+| 29  | O lazer é uma despesa da família tirada do saldo do mês para cada pessoa; gasto de lazer fora do cartão sai da conta de lazer de cada um e não é lançado               | Decisão do usuário (2026-11-17)                                                                                                                                                                                                                       |
+| 30  | A fatura que vence no mês M é a do mês de referência M−1 quando o vencimento é no dia do fechamento ou antes; senão, a do próprio mês M                                | Decisão do usuário (2026-11-17); exemplo: fecha 25, vence 5 → a que vence em 05/11 é a de referência outubro                                                                                                                                          |
+| 31  | "Confirmar lazer" lança, por pessoa, uma despesa de Lazer no valor disponível (direito − lazer dela no cartão), nunca negativa                                         | Somado ao lazer do cartão, sai do saldo exatamente o direito                                                                                                                                                                                          |
+| 32  | De quem é um gasto de lazer: uma pessoa, "da família" (não desconta de ninguém) ou, sem indicação, quem lançou                                                         | O lazer no cartão é de quem usou, que nem sempre é quem lançou                                                                                                                                                                                        |
+| 33  | A categoria de lazer é marcada por papel, não pelo nome                                                                                                                | Nome de categoria muda (a migration 0014 renomeou as padrão)                                                                                                                                                                                          |
+| 34  | Direito de lazer fixo por pessoa, editável por admin; uma liberação por pessoa e mês, só no mês corrente, com refazer e desfazer                                       | Espelha a planilha e evita lançar o lazer duas vezes                                                                                                                                                                                                  |
+| 35  | O lançamento guarda o modelo de origem; é isso que diz se uma conta do mês já foi lançada                                                                              | Casar pelo nome erra quando o modelo é renomeado                                                                                                                                                                                                      |
 
 As decisões 13 a 16 foram escolhidas pelo Claude em 2026-11-15, por delegação do
 usuário. As decisões 17 a 23 foram propostas pelo Claude no desenho da Entrega 2,
 que o usuário aprovou em 2026-11-16. As decisões 24 a 28 vieram do desenho da Entrega 3,
-aprovado no mesmo dia.
+aprovado no mesmo dia. As decisões 29 e 30 são do usuário; as 31 a 35 vieram do
+desenho da Entrega 4, aprovado em 2026-11-29.
 
 `docs/AUDIT-UX.md` (2026-03) e `docs/wireframes/` são anteriores a esta direção;
 onde divergirem, vale este arquivo.
@@ -437,7 +463,9 @@ tela do passo 4.
 Ponto de atenção: "fatura que vence no mês" não é o `mes_referencia` do
 lançamento quando o vencimento cai no mês seguinte ao fechamento. No cartão de
 teste (fecha dia 25, vence dia 5), a fatura que vence em 05/11 fechou em 25/10.
-O desenho da Entrega 4 precisa definir essa conversão.
+Definido em 2026-11-17 pelo usuário: quando o vencimento é no dia do fechamento
+ou antes, a fatura que vence no mês M é a do mês de referência M−1; quando é
+depois, é a do próprio mês M.
 
 ## Ambiente para validar no navegador
 
@@ -471,13 +499,15 @@ Ao terminar, encerre os processos e rode
 
 ## Perguntas em aberto
 
-1. **O que "Confirmar lazer" gera** (Entrega 4): um lançamento por pessoa, uma
-   transferência ou só o registro do valor disponível?
-2. **Emoji do cofrinho** (Entrega 4): o emoji que a família escolhe para cada
+1. **Emoji do cofrinho** (Entrega 4): o emoji que a família escolhe para cada
    cofrinho (`cofrinhos.emoji`) continua, ou vira um seletor de ícones lucide? A
    Entrega 1 não mexe nele.
 
 Respondida em 2026-11-16, na decisão 17: biblioteca de rotas.
+Respondidas em 2026-11-17 pelo usuário: o que é o lazer (despesa da família tirada
+do saldo do mês; gasto de lazer fora do cartão sai da conta de lazer de cada um
+e não é lançado) e qual fatura vence no mês (mês de referência anterior quando o
+vencimento é no dia do fechamento ou antes). Estão no desenho da Entrega 4.
 
 Respondidas em 2026-11-15 e movidas para as decisões 13 a 16: ordem das
 entregas, tema escuro, primeira parcela e fonte.

@@ -34,6 +34,9 @@ const mapRow = (row: {
   valorParcela: string | null;
   transacaoPaiId: string | null;
   cofrinhoId: string | null;
+  lazerDeUsuarioId: string | null;
+  lazerDaFamilia: boolean;
+  templateId: string | null;
   criadoEm: Date;
   atualizadoEm: Date;
 }): Transacao => ({
@@ -63,9 +66,20 @@ const RETURNING_FIELDS = {
   valorParcela: transacoes.valorParcela,
   transacaoPaiId: transacoes.transacaoPaiId,
   cofrinhoId: transacoes.cofrinhoId,
+  lazerDeUsuarioId: transacoes.lazerDeUsuarioId,
+  lazerDaFamilia: transacoes.lazerDaFamilia,
+  templateId: transacoes.templateId,
   criadoEm: transacoes.criadoEm,
   atualizadoEm: transacoes.atualizadoEm,
 };
+
+/** Só o que o chamador enviou: `undefined` mantém o lazer gravado (a coluna fica fora do SET). */
+function camposDeLazer(input: UpdateTransacaoInput) {
+  return {
+    ...(input.lazerDeUsuarioId !== undefined && { lazerDeUsuarioId: input.lazerDeUsuarioId }),
+    ...(input.lazerDaFamilia !== undefined && { lazerDaFamilia: input.lazerDaFamilia }),
+  };
+}
 
 export class DrizzleTransacaoRepository implements TransacaoRepository {
   constructor(private readonly db: ExecutorDrizzle) {}
@@ -93,6 +107,9 @@ export class DrizzleTransacaoRepository implements TransacaoRepository {
         valorParcela: input.valorParcela ?? null,
         transacaoPaiId: input.transacaoPaiId ?? null,
         cofrinhoId: input.cofrinhoId ?? null,
+        lazerDeUsuarioId: input.lazerDeUsuarioId ?? null,
+        lazerDaFamilia: input.lazerDaFamilia ?? false,
+        templateId: input.templateId ?? null,
       })
       .returning(RETURNING_FIELDS);
 
@@ -124,6 +141,9 @@ export class DrizzleTransacaoRepository implements TransacaoRepository {
           valorParcela: input.valorParcela ?? null,
           transacaoPaiId: input.transacaoPaiId ?? null,
           cofrinhoId: input.cofrinhoId ?? null,
+          lazerDeUsuarioId: input.lazerDeUsuarioId ?? null,
+          lazerDaFamilia: input.lazerDaFamilia ?? false,
+          templateId: input.templateId ?? null,
         })),
       )
       .returning(RETURNING_FIELDS);
@@ -178,6 +198,7 @@ export class DrizzleTransacaoRepository implements TransacaoRepository {
         data: input.data,
         mesReferencia: input.mesReferencia,
         metodoPagamentoId: input.metodoPagamentoId ?? null,
+        ...camposDeLazer(input),
         atualizadoEm: sql`now()`,
       })
       .where(and(eq(transacoes.id, input.id), eq(transacoes.familiaId, input.familiaId)))
@@ -299,6 +320,9 @@ export class InMemoryTransacaoRepository
       valorParcela: input.valorParcela ?? null,
       transacaoPaiId: input.transacaoPaiId ?? null,
       cofrinhoId: input.cofrinhoId ?? null,
+      lazerDeUsuarioId: input.lazerDeUsuarioId ?? null,
+      lazerDaFamilia: input.lazerDaFamilia ?? false,
+      templateId: input.templateId ?? null,
       criadoEm: now,
       atualizadoEm: now,
     };
@@ -345,6 +369,7 @@ export class InMemoryTransacaoRepository
       data: input.data,
       mesReferencia: input.mesReferencia,
       metodoPagamentoId: input.metodoPagamentoId ?? null,
+      ...camposDeLazer(input),
       atualizadoEm: new Date(),
     };
     this.transacoes[index] = updated;

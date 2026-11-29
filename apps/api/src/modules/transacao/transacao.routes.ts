@@ -14,6 +14,7 @@ import {
   InMemoryHistoricoRepository,
 } from '../historico/historico.repository.js';
 import { SnapshotService } from '../historico/snapshot.service.js';
+import { DrizzleLiberacaoLazerConsulta } from '../plano-mes/plano-mes.liberacao.repository.js';
 import { DrizzleMetodoPagamentoRepository } from '../metodo-pagamento/metodo-pagamento.repository.js';
 import type { MetodoPagamentoRepository } from '../metodo-pagamento/metodo-pagamento.types.js';
 import { DrizzleReferenciaOwnershipRepository } from '../../shared/referencia-ownership/referencia-ownership.repository.js';
@@ -66,6 +67,8 @@ const defaultServices = (fastify: FastifyInstance) => {
         validadorReferenciasInMemory(repositorios),
         new InMemoryUnitOfWork({ transacoes, idempotencia: repositorios.idempotencia }),
         new SnapshotService(new InMemoryHistoricoRepository()),
+        undefined,
+        repositorios.liberacoesLazer,
       ),
       metodoPagamentoRepository: repositorios.metodosPagamento as MetodoPagamentoRepository,
     };
@@ -77,6 +80,8 @@ const defaultServices = (fastify: FastifyInstance) => {
       // Registro composto (pai + filhas + chave) grava tudo no mesmo `db.transaction` (#78/#85/#90).
       criarUnitOfWorkTransacaoDrizzle(db),
       new SnapshotService(new DrizzleHistoricoRepository()),
+      undefined,
+      new DrizzleLiberacaoLazerConsulta(db),
     ),
     metodoPagamentoRepository: new DrizzleMetodoPagamentoRepository() as MetodoPagamentoRepository,
   };
@@ -131,6 +136,8 @@ export const transacaoRoutes: FastifyPluginAsync = async (fastify) => {
           recorrente: payload.recorrente,
           frequencia: payload.frequencia ?? null,
           dataFimRecorrencia: payload.dataFimRecorrencia ?? null,
+          lazerDeUsuarioId: payload.lazerDeUsuarioId ?? null,
+          lazerDaFamilia: payload.lazerDaFamilia ?? false,
         },
         pedido && { pedido, responder: respostaDoRegistro },
       );
@@ -220,6 +227,8 @@ export const transacaoRoutes: FastifyPluginAsync = async (fastify) => {
           metodoPagamentoId: payload.metodoPagamentoId ?? null,
           metodoPagamentoTipo: mpTipo,
           dataFechamento,
+          lazerDeUsuarioId: payload.lazerDeUsuarioId,
+          lazerDaFamilia: payload.lazerDaFamilia,
         });
 
         fastify.eventBus?.emit('transacao:alterada', { familiaId });

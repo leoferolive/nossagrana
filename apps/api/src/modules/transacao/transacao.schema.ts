@@ -17,6 +17,14 @@ import {
 } from '../../shared/idempotencia/idempotencia.http.js';
 import { referenciaInvalidaResponseSchema } from '../../shared/referencia-ownership/referencia-ownership.http.js';
 
+/** A despesa foi lançada pela liberação do lazer: quem a edita ou desfaz é o plano do mês. */
+const lancamentoDeLiberacaoSchema = z.object({
+  error: z.object({
+    message: z.string(),
+    code: z.literal('LANCAMENTO_DE_LIBERACAO_LAZER'),
+  }),
+});
+
 const errorSchemas = {
   400: z.object({ message: z.string() }),
   401: z.object({ message: z.literal('Nao autenticado') }),
@@ -61,6 +69,7 @@ export const transacaoUpdateSchema = {
     400: errorSchemas[400],
     401: errorSchemas[401],
     404: errorSchemas[404],
+    409: lancamentoDeLiberacaoSchema,
     422: errorSchemas[422],
   },
 };
@@ -71,6 +80,7 @@ export const transacaoDeleteSchema = {
     204: z.null(),
     401: errorSchemas[401],
     404: errorSchemas[404],
+    409: lancamentoDeLiberacaoSchema,
   },
 };
 

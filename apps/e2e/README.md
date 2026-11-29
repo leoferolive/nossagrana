@@ -1,7 +1,7 @@
 # E2E (Playwright)
 
 Os testes E2E não rodam no CI: rodam à mão, contra um ambiente isolado. São 32 testes em seis
-specs (`tests/`), 31 rodando e 1 em `test.fixme` (o Extrato não atualiza a lista depois de salvar, comentado no teste; sai na Entrega 3): `auth`, `onboarding`, `familia`, `transacoes`, `orcamento` e `relatorios`.
+specs (`tests/`), 34 rodando, nenhum em `test.fixme`: `auth`, `onboarding`, `familia`, `transacoes`, `orcamento` e `relatorios`.
 
 ## Subir o ambiente
 

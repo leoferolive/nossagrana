@@ -23,17 +23,20 @@ gravado e depois exposto por joins (ex.: `categoriaNome` nos templates).
 
 ## Matriz
 
-| Operação                            | Referência                | Regra                                                                                                  |
-| ----------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `POST /transacoes`                  | `categoriaId`             | da família, ativa, tipo = tipo da transação                                                            |
-|                                     | `metodoPagamentoId`       | da família, ativo                                                                                      |
-|                                     | `cofrinhoId` (interno)    | da família, ativo                                                                                      |
-| `PATCH /transacoes/:id`             | `categoriaId`             | da família, tipo igual; ativa só se trocou                                                             |
-|                                     | `metodoPagamentoId`       | da família; ativo só se trocou                                                                         |
-| `POST /orcamento/:categoriaId`      | `categoriaId`             | da família; ativa se não houver orçamento vigente                                                      |
-| `POST /templates-transacao`         | categoria/método/cofrinho | da família, ativos; categoria com tipo do template                                                     |
-| `PATCH /templates-transacao/:id`    | categoria/método/cofrinho | da família; ativos só se trocaram; `null` remove o vínculo                                             |
-| `POST /templates-transacao/aplicar` | vínculos gravados         | da família; categoria pode estar inativa, método e cofrinho ativos (#57); valida todos antes de gravar |
+| Operação                            | Referência                | Regra                                                                                                                         |
+| ----------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `POST /transacoes`                  | `categoriaId`             | da família, ativa, tipo = tipo da transação                                                                                   |
+|                                     | `metodoPagamentoId`       | da família, ativo                                                                                                             |
+|                                     | `cofrinhoId` (interno)    | da família, ativo                                                                                                             |
+| `PATCH /transacoes/:id`             | `categoriaId`             | da família, tipo igual; ativa só se trocou                                                                                    |
+|                                     | `metodoPagamentoId`       | da família; ativo só se trocou                                                                                                |
+| `POST /orcamento/:categoriaId`      | `categoriaId`             | da família; ativa se não houver orçamento vigente                                                                             |
+| `POST /templates-transacao`         | categoria/método/cofrinho | da família, ativos; categoria com tipo do template                                                                            |
+| `PATCH /templates-transacao/:id`    | categoria/método/cofrinho | da família; ativos só se trocaram; `null` remove o vínculo                                                                    |
+| `POST`/`PATCH /transacoes`          | `lazerDeUsuarioId`        | `membro`: membro atual da família; na edição só valida se o dono mudou (o mesmo dono já gravado pode ter saído)               |
+| `PUT /plano-mes/direito-lazer/:id`  | `usuarioId` (param)       | `membro` atual da família, e o autor precisa ser admin da família                                                             |
+| `POST /plano-mes/lazer`             | `usuarioIds`              | cada um `membro` atual, validado antes e de novo sob `FOR UPDATE` na unidade de trabalho; categoria de lazer ativa da família |
+| `POST /templates-transacao/aplicar` | vínculos gravados         | da família; categoria pode estar inativa, método e cofrinho ativos (#57); valida todos antes de gravar                        |
 
 Sem mudança necessária (já restritos à família ou definidos no servidor):
 
@@ -228,3 +231,20 @@ rejeição de cada FK composta, `NULL` aceito, `ON DELETE`, tradução do erro r
 driver e a migration sobre dados legados válidos e inválidos (incluindo órfãs
 de `transacao_pai_id`, pai de outra família e `lock_timeout` com lock concorrente). Roda no CI no job
 `db-constraints-tests`.
+
+## Plano do mês (Entrega 4): chaves compostas e a exceção deliberada
+
+- `transacoes_template_familia_fk` (`template_id`, `familia_id`) e
+  `liberacoes_lazer_transacao_familia_fk` (`transacao_id`, `familia_id`) são
+  compostas por família, como as demais: o banco recusa modelo ou despesa de
+  outra família.
+- **Exceção:** `transacoes.lazer_de_usuario_id` e `liberacoes_lazer.usuario_id`
+  referenciam `users` (chave simples), não `usuario_familia`. Motivo: sair da
+  família apaga só a linha de `usuario_familia`; uma chave composta bloquearia a
+  saída, e `ON DELETE SET NULL` passaria o gasto de lazer de quem saiu para quem
+  lançou. Sair da família não pode apagar nem reatribuir o gasto.
+- Consequência: **o banco não garante que o dono é membro**. A posse é validada
+  na escrita, pelo validador (`membro`): ao criar o lançamento, ao editar quando
+  o dono muda, e ao liberar (antes da unidade e de novo com a linha do vínculo
+  travada). Quem saiu pode ter a liberação desfeita, mas não ganha gasto novo,
+  nem aparece no passo 4, nem entra na sobra.

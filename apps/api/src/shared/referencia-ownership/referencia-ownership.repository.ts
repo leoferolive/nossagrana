@@ -1,13 +1,15 @@
 import { and, eq } from 'drizzle-orm';
 
 import { db } from '../../db/client.js';
-import { categorias, cofrinhos, metodosPagamento } from '../../db/schema.js';
+import { categorias, cofrinhos, metodosPagamento, usuarioFamilia } from '../../db/schema.js';
 import type { CategoriaRepository } from '../../modules/categoria/categoria.types.js';
 import type { CofrinhoRepository } from '../../modules/cofrinho/cofrinho.types.js';
+import type { FamiliaRepository } from '../../modules/familia/familia.types.js';
 import type { MetodoPagamentoRepository } from '../../modules/metodo-pagamento/metodo-pagamento.types.js';
 import type {
   CategoriaReferenciada,
   CofrinhoReferenciado,
+  MembroReferenciado,
   MetodoPagamentoReferenciado,
   ReferenciaOwnershipRepository,
   TipoLancamento,
@@ -47,6 +49,17 @@ export class DrizzleReferenciaOwnershipRepository implements ReferenciaOwnership
       .limit(1);
     return found ? { id: found.id, ativo: found.status === 'ativo' } : null;
   }
+
+  async findMembro(input: BuscaPorFamilia): Promise<MembroReferenciado | null> {
+    const [found] = await db
+      .select({ id: usuarioFamilia.usuarioId })
+      .from(usuarioFamilia)
+      .where(
+        and(eq(usuarioFamilia.usuarioId, input.id), eq(usuarioFamilia.familiaId, input.familiaId)),
+      )
+      .limit(1);
+    return found ? { id: found.id, ativo: true } : null;
+  }
 }
 
 interface RegistroDaFamilia {
@@ -57,6 +70,7 @@ export class InMemoryReferenciaOwnershipRepository implements ReferenciaOwnershi
   private readonly categorias: Array<CategoriaReferenciada & RegistroDaFamilia> = [];
   private readonly metodos: Array<MetodoPagamentoReferenciado & RegistroDaFamilia> = [];
   private readonly cofrinhos: Array<CofrinhoReferenciado & RegistroDaFamilia> = [];
+  private readonly membros: Array<{ id: string } & RegistroDaFamilia> = [];
 
   addCategoria(categoria: CategoriaReferenciada & RegistroDaFamilia): void {
     this.categorias.push(categoria);
@@ -76,6 +90,10 @@ export class InMemoryReferenciaOwnershipRepository implements ReferenciaOwnershi
     this.cofrinhos.push(cofrinho);
   }
 
+  addMembro(membro: { id: string } & RegistroDaFamilia): void {
+    this.membros.push(membro);
+  }
+
   async findCategoria(input: BuscaPorFamilia): Promise<CategoriaReferenciada | null> {
     const found = buscarNaFamilia(this.categorias, input);
     return found ? { id: found.id, tipo: found.tipo, ativo: found.ativo } : null;
@@ -90,6 +108,11 @@ export class InMemoryReferenciaOwnershipRepository implements ReferenciaOwnershi
     const found = buscarNaFamilia(this.cofrinhos, input);
     return found ? { id: found.id, ativo: found.ativo } : null;
   }
+
+  async findMembro(input: BuscaPorFamilia): Promise<MembroReferenciado | null> {
+    const found = buscarNaFamilia(this.membros, input);
+    return found ? { id: found.id, ativo: true } : null;
+  }
 }
 
 function buscarNaFamilia<T extends { id: string } & RegistroDaFamilia>(
@@ -103,6 +126,7 @@ interface RepositoriosDosModulos {
   categorias: Pick<CategoriaRepository, 'findById'>;
   metodosPagamento: Pick<MetodoPagamentoRepository, 'findById'>;
   cofrinhos: Pick<CofrinhoRepository, 'findById'>;
+  familias: Pick<FamiliaRepository, 'listMembers'>;
 }
 
 /**
@@ -127,5 +151,10 @@ export class ModulosReferenciaOwnershipRepository implements ReferenciaOwnership
   async findCofrinho(input: BuscaPorFamilia): Promise<CofrinhoReferenciado | null> {
     const found = await this.repositorios.cofrinhos.findById(input);
     return found ? { id: found.id, ativo: found.status === 'ativo' } : null;
+  }
+
+  async findMembro(input: BuscaPorFamilia): Promise<MembroReferenciado | null> {
+    const membros = await this.repositorios.familias.listMembers({ familiaId: input.familiaId });
+    return membros.some((m) => m.usuarioId === input.id) ? { id: input.id, ativo: true } : null;
   }
 }

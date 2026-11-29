@@ -14,6 +14,7 @@ import { orcamentoRoutes } from './modules/orcamento/orcamento.routes.js';
 import { relatorioRoutes } from './modules/relatorio/relatorio.routes.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { historicoRoutes } from './modules/historico/historico.routes.js';
+import { planoMesRoutes } from './modules/plano-mes/plano-mes.routes.js';
 import { templateTransacaoRoutes } from './modules/template-transacao/template-transacao.routes.js';
 import { wsRoutes } from './modules/ws/ws.routes.js';
 import { wsTicketRoutes } from './modules/ws/ws-ticket.routes.js';
@@ -96,6 +97,7 @@ export const buildApp = (opcoes: OpcoesDoApp = {}) => {
   app.register(historicoRoutes, { prefix: '/api' });
   app.register(adminRoutes, { prefix: '/api' });
   app.register(templateTransacaoRoutes, { prefix: '/api' });
+  app.register(planoMesRoutes, { prefix: '/api' });
   app.register(wsRoutes, { prefix: '/api' });
   app.register(wsTicketRoutes, { prefix: '/api' });
 

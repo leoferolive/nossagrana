@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calcularMesReferencia } from './mes-referencia.service.js';
+import { calcularMesReferencia, mesDeVencimento } from './mes-referencia.service.js';
 
 describe('calcularMesReferencia', () => {
   it('retorna mês da data para métodos não-crédito', () => {
@@ -47,5 +47,18 @@ describe('calcularMesReferencia', () => {
         dataFechamento: null,
       }),
     ).toBe('2026-03');
+  });
+});
+
+describe('mesDeVencimento', () => {
+  it.each([
+    ['fecha 25, vence 5: vence no mês seguinte', '2026-10', 25, 5, '2026-11'],
+    ['fecha 5, vence 15: vence no próprio mês', '2026-11', 5, 15, '2026-11'],
+    ['fecha 10, vence 10: vence no mês seguinte', '2026-11', 10, 10, '2026-12'],
+    ['virada de ano', '2026-12', 25, 5, '2027-01'],
+    ['sem fechamento: o próprio mês', '2026-11', null, 5, '2026-11'],
+    ['sem vencimento: o próprio mês', '2026-11', 25, null, '2026-11'],
+  ])('%s', (_nome, mesReferencia, dataFechamento, dataVencimento, esperado) => {
+    expect(mesDeVencimento({ mesReferencia, dataFechamento, dataVencimento })).toBe(esperado);
   });
 });

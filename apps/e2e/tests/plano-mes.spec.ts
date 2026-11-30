@@ -124,6 +124,10 @@ test.describe('Plano do mês', () => {
     authContext,
     familiaId,
   }) => {
+    // As esperas de `aguardarEspacoNaJanela` (a janela do limite global é de 60 s) contam no tempo do
+    // teste: cinco esperas no pior caso, mais o trabalho das fases. Só este teste ganha mais tempo;
+    // o timeout global do Playwright e o limite da API ficam como estão.
+    test.setTimeout(6 * 60_000);
     const { nome } = authContext.user;
     // Fecha dia 10 e vence dia 20: uma compra no dia 1 entra na fatura que vence no próprio mês.
     await api.criarMetodoPagamento(authContext.accessToken, familiaId, {

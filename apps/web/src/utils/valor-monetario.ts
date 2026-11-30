@@ -48,8 +48,9 @@ export const decimalParaDigitado = (decimal: string | null): string =>
     maximumFractionDigits: 2,
   });
 
-/** Valor em reais com o sinal "−" (U+2212) no negativo, o mesmo dos subtotais do plano. */
+/** Valor em reais com o sinal "−" (U+2212) no negativo, o mesmo dos subtotais do plano. Zero não leva sinal. */
 export const valorComSinal = (decimal: string): string => {
   const centavos = decimalParaCentavos(decimal);
+  if (centavos === 0) return formatBRL('0.00');
   return centavos < 0 ? `−${formatBRL(centavosParaDecimal(-centavos))}` : formatBRL(decimal);
 };

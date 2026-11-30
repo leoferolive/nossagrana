@@ -32,7 +32,12 @@ import { test as base, expect, type Page } from '@playwright/test';
 
 import * as api from '../helpers/api-client.js';
 import { esperarTela } from '../helpers/navegacao.js';
-import { reservarVaga, TEMPO_MAXIMO_DE_VAGA_MS } from '../helpers/ritmo.js';
+import {
+  aguardarJanelaGlobal,
+  contarRequisicoesDaPagina,
+  reservarVaga,
+  TEMPO_MAXIMO_DE_VAGA_MS,
+} from '../helpers/ritmo.js';
 import { abrirAppAutenticado, suprimirTour } from '../helpers/session.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -179,10 +184,12 @@ export const test = base.extend<E2EFixtures>({
           `E2E exige um worker (recebido ${testInfo.config.workers}): o limite de requisições da API é por IP. Rode sem --workers ou com --workers=1.`,
         );
       }
+      await aguardarJanelaGlobal();
+      contarRequisicoesDaPagina(page);
       await suprimirTour(page);
       await use();
     },
-    { auto: true },
+    { auto: true, ...TIMEOUT_DE_VAGA },
   ],
 });
 

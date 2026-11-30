@@ -210,6 +210,13 @@ describe('PlanejarPage > plano do mês', () => {
     expect(within(await linhaDoPlano('Lazer de cada um')).queryByRole('link')).toBeNull();
   });
 
+  it('passo sem modelos mostra o subtotal sem sinal: "R$ 0,00"', async () => {
+    configurarDados(planoDoMes({ contasFixas: passoDoPlano([]) }));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    const fixas = await linhaDoPlano('Contas fixas');
+    expect(within(fixas).getByText(/^R\$\s0,00$/)).toBeInTheDocument();
+  });
+
   it('passo sem modelos aparece como pronto, com "Sem modelos", sem quebrar o plano', async () => {
     configurarDados(planoDoMes({ contasFixas: passoDoPlano([]) }));
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');

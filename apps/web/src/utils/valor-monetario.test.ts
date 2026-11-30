@@ -74,6 +74,7 @@ describe('valorComSinal', () => {
     ['1500.00', /^R\$\s1\.500,00$/],
     ['-120.50', /^−R\$\s120,50$/],
     ['0.00', /^R\$\s0,00$/],
+    ['-0.00', /^R\$\s0,00$/],
   ])('mostra %s com o sinal "−" de verdade', (decimal, esperado) => {
     expect(valorComSinal(decimal)).toMatch(esperado);
   });

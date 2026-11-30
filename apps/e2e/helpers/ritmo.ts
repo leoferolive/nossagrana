@@ -15,12 +15,19 @@
  * O arquivo é lido e gravado sem trava porque a suíte roda com um worker só: a fixture automática
  * `tourSuprimido` recusa `--workers` diferente de 1.
  *
+ * Além dos limites de cadastro e login, a API tem um limite GLOBAL de 100 requisições por minuto por
+ * IP. Toda requisição que os testes fazem à API (helpers, `page.request` e as do próprio navegador)
+ * é registrada aqui (`registrarRequisicao`, `contarRequisicoesDaPagina`), e antes de cada teste
+ * `aguardarJanelaGlobal` espera a janela de 60 s esvaziar até sobrar espaço para um teste inteiro.
+ *
  * `E2E_PAUSA_MS` é o intervalo mínimo entre dois cadastros (padrão: a janela dividida pelo limite,
  * mais folga). Com `E2E_PAUSA_MS=0` só a janela deslizante segue valendo, o que permite uma
  * rajada inicial de cadastros e depois espera.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import type { Page } from '@playwright/test';
 
 export type RotaLimitada = 'cadastro' | 'login';
 
@@ -33,14 +40,23 @@ const PAUSA_PADRAO_ENTRE_CADASTROS_MS = Math.ceil(JANELA_MS / LIMITE_POR_JANELA.
 const PASTA = join(__dirname, '..', '.ritmo');
 const ARQUIVO = join(PASTA, 'uso-api.json');
 
-type Uso = Record<RotaLimitada, number[]>;
+type Uso = Record<RotaLimitada | 'global', number[]>;
 
-const usoVazio = (): Uso => ({ cadastro: [], login: [] });
+/** Teto de requisições por janela de 60 s que a suíte se impõe (a API recusa a partir de 100). */
+const TETO_GLOBAL = 90;
+/** Quantas requisições um teste comum faz (estimativa com folga): o espaço que a janela deve ter. */
+const RESERVA_POR_TESTE = 30;
+
+const usoVazio = (): Uso => ({ cadastro: [], login: [], global: [] });
 
 const lerUso = (): Uso => {
   try {
     const lido = JSON.parse(readFileSync(ARQUIVO, 'utf8')) as Partial<Uso>;
-    return { cadastro: lido.cadastro ?? [], login: lido.login ?? [] };
+    return {
+      cadastro: lido.cadastro ?? [],
+      login: lido.login ?? [],
+      global: lido.global ?? [],
+    };
   } catch {
     return usoVazio();
   }
@@ -94,3 +110,51 @@ export async function reservarVaga(rota: RotaLimitada): Promise<void> {
 
 /** Tempo máximo que um passo que reserva vagas pode levar: uma janela inteira mais a pausa. */
 export const TEMPO_MAXIMO_DE_VAGA_MS = JANELA_MS * 3;
+
+/** Anota uma requisição à API na janela global. Chamar logo antes de cada requisição. */
+export function registrarRequisicao(): void {
+  const uso = lerUso();
+  const agora = Date.now();
+  uso.global = [...uso.global.filter((t) => agora - t < JANELA_MS * 2), agora];
+  gravarUso(uso);
+}
+
+/** Quanto esperar para a janela global ter no máximo `limite` requisições recentes. */
+const esperaGlobalMs = (usos: number[], agora: number, limite: number): number => {
+  const recentes = usos.filter((t) => agora - t < JANELA_MS + FOLGA_MS).sort((a, b) => a - b);
+  if (recentes.length <= limite) return 0;
+  const quemPrecisaSair = recentes[recentes.length - limite - 1];
+  return Math.max(0, quemPrecisaSair + JANELA_MS + FOLGA_MS - agora);
+};
+
+/**
+ * Espera a janela global ter espaço para um teste inteiro: no máximo `TETO_GLOBAL` menos a
+ * reserva de um teste, para que o teste seguinte não leve a janela acima do teto.
+ */
+export async function aguardarJanelaGlobal(): Promise<void> {
+  for (;;) {
+    const espera = esperaGlobalMs(lerUso().global, Date.now(), TETO_GLOBAL - RESERVA_POR_TESTE);
+    if (espera <= 0) return;
+    await dormir(espera);
+  }
+}
+
+const METODOS_DA_API = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'] as const;
+
+/**
+ * Conta as requisições da página: as do navegador para `/api/` (evento `request`) e as feitas por
+ * `page.request`, que o evento não enxerga (cada método é embrulhado para registrar antes de chamar).
+ */
+export function contarRequisicoesDaPagina(page: Page): void {
+  page.on('request', (requisicao) => {
+    if (new URL(requisicao.url()).pathname.startsWith('/api/')) registrarRequisicao();
+  });
+  const api = page.request as unknown as Record<string, (...args: unknown[]) => unknown>;
+  for (const metodo of METODOS_DA_API) {
+    const original = api[metodo].bind(page.request);
+    api[metodo] = (...args) => {
+      registrarRequisicao();
+      return original(...args);
+    };
+  }
+}

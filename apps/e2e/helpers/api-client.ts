@@ -7,7 +7,7 @@
  * Routes that require familia scope expect the `x-familia-id` header.
  */
 
-import { reservarVaga } from './ritmo.js';
+import { aguardarJanelaGlobal, registrarRequisicao, reservarVaga } from './ritmo.js';
 
 const BASE_URL = process.env.API_URL ?? 'http://localhost:3000';
 
@@ -176,6 +176,7 @@ async function request<T>(
     headers['x-familia-id'] = options.familiaId;
   }
 
+  registrarRequisicao();
   const response = await fetch(`${BASE_URL}${path}`, {
     method,
     headers,
@@ -211,6 +212,7 @@ async function request<T>(
  * Espera a vaga do limite de cadastros (ver `ritmo.ts`).
  */
 export async function register(data: RegisterInput): Promise<RegisterResponse> {
+  await aguardarJanelaGlobal();
   await reservarVaga('cadastro');
   return request<RegisterResponse>('POST', '/api/auth/register', { body: data });
 }
@@ -223,6 +225,7 @@ export async function register(data: RegisterInput): Promise<RegisterResponse> {
  */
 export async function login(data: LoginInput): Promise<LoginResponse> {
   await reservarVaga('login');
+  registrarRequisicao();
   const response = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

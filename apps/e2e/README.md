@@ -47,13 +47,19 @@ Cada teste é independente e cria o próprio usuário, então gasta **1 cadastro
 testes de família criam um segundo usuário (mais 1 cadastro e 1 login), e os de `auth` que passam
 pelos formulários gastam as vagas deles. Uma execução completa faz cerca de 32 cadastros, 34 logins e 32
 refreshes (cerca de 650 requisições no total; os dois testes de `plano-mes` ainda não foram medidos), o que, a 3 cadastros por minuto, dá no mínimo
-9 minutos; na prática, cerca de 10. Sem 429 nem 500.
+9 minutos de cadastros; o limite global (abaixo) acrescenta esperas, e a suíte leva mais de 10
+minutos. O ritmo evita 429 e 500 enquanto a API estiver com o limite de produção.
 
 Como o ritmo é cumprido:
 
 - `workers: 1` e sem nova tentativa (`retries: 0`): refazer um teste cadastraria outro usuário.
   A suíte só funciona com um worker (o arquivo de uso abaixo não tem trava): `--workers=N` com
   N diferente de 1 faz a fixture automática `tourSuprimido` falhar com uma mensagem clara.
+- O limite global de 100 requisições por minuto por IP também vale: `helpers/ritmo.ts` registra
+  TODA requisição à API (as dos helpers, as de `page.request`, embrulhado na fixture
+  `tourSuprimido`, e as do navegador para `/api/`, pelo evento `request` da página) e, antes de cada
+  teste, espera a janela de 60 s ficar com no máximo 60 requisições (teto de 90 menos 30 de reserva
+  por teste). Sem isso, os testes do fim da suíte levavam 429.
 - Os testes com dois cadastros usam `test.slow()`: a espera do segundo entra no tempo do teste.
 - `helpers/ritmo.ts` guarda quando cada cadastro e cada login aconteceu e faz uma janela
   deslizante de 60 s: `api.register` e `api.login` esperam a vaga antes de chamar a API. Os

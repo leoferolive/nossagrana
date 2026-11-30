@@ -1,7 +1,10 @@
 import type { PlanoMes, PlanoMesPasso } from '@nossagrana/types';
 
-import { formatBRL } from '../../utils/formatting';
-import { centavosParaDecimal, decimalParaCentavos } from '../../utils/valor-monetario';
+import {
+  centavosParaDecimal,
+  decimalParaCentavos,
+  valorComSinal,
+} from '../../utils/valor-monetario';
 
 import { PASSOS_DO_PLANO, passoDoPlano, porQuantidade, type DadosDoPasso } from './passos';
 
@@ -26,7 +29,8 @@ export const subtotalDoLazer = (plano: PlanoMes): string =>
   );
 
 /** Valor de uma linha que sai da sobra: o sinal "−" vem na frente do valor. */
-export const valorDeDesconto = (decimal: string): string => `−${formatBRL(decimal)}`;
+export const valorDeDesconto = (decimal: string): string =>
+  valorComSinal(centavosParaDecimal(-decimalParaCentavos(decimal)));
 
 /** "Ainda faltam 2 contas fixas para lançar", uma frase por passo com algo a lançar. */
 export const pendenciasDoPlano = (plano: PlanoMes): string[] =>

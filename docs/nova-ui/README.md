@@ -27,9 +27,9 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 ## Checkpoint
 
 **Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 em andamento:
-backend do plano do mês (#198) em dev; o PR do Planejar com os passos 1 a 3 está
-pronto. **Próximo passo:** o PR do passo 4 (Lazer de cada um) com "Lazer de
-quem" no Lançar; depois, o Início.
+backend do plano do mês (#198) e Planejar com os passos 1 a 3 (#201) mergeados e
+em dev (v1.0.69). **Próximo passo:** o PR do passo 4 (Lazer de cada um) com
+"Lazer de quem" no Lançar; depois, o Início.
 
 Decisões pendentes com o usuário:
 
@@ -304,6 +304,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-29 — Entrega 4, PR 2, achados da validação: o E2E `plano-mes` apaga os 19 modelos padrão da família nova (`removerTodosOsTemplates`) antes de criar os seus, para as contagens "N de M" não dependerem deles; a linha do passo no plano passou de 58-59px para 54px (`py-1.5`); a sobra negativa usa o mesmo "−" (U+2212) dos subtotais (`valorComSinal`); o botão do cabeçalho do passo diz "Gerenciar modelos", como a mensagem do passo vazio, e quebra linha em vez de cortar.
 - 2026-11-30 — Entrega 4, PR 2, validação 2: o ritmo do E2E (`helpers/ritmo.ts`) passa a contar TODA requisição à API numa janela de 60 s (helpers, `page.request` e navegador) e espera antes de cada teste a janela ter espaço (teto de 90, reserva de 30 por teste), porque os dois testes novos levaram a suíte acima do limite global de 100 por minuto (429 em `plano-mes` e `relatorios`); o README do E2E deixa de dizer "sem 429" e descreve o que o ritmo controla. Zero nunca leva sinal (`valorComSinal`, e o subtotal de passo sem modelos é "R$ 0,00").
 - 2026-11-30 — Entrega 4, PR 2, achados do Codex: o Planejar avança um mês além do corrente (`mesLimite` em `CabecalhoAba`; as outras telas seguem travadas no corrente), como a tela "Contas do mês" que saiu permitia, e a pílula deixou de ser decisão pendente; lançar um passo limpa só os campos enviados, e o que foi digitado durante a gravação continua nos campos.
+- 2026-11-30 — Entrega 4, PR 3, tarefa 1: a lista de categorias (e criar, editar e desativar) passa a devolver `papel` (`categoriaPapelSchema`), porque o Web acha a categoria de lazer pelo papel e não pelo nome (decisão 33); `calcularMesReferencia`, `mesDeVencimento`, `proximoMes` e `mesAnterior` saem de `apps/api/.../mes-referencia.service.ts` para `packages/types/src/mes-referencia.ts`, para Web e API usarem a mesma regra. O teste ficou em `apps/api` (o pacote `types` não tem executor de testes) e ganhou os casos de virada de ano.
 
 ## Decisões fechadas
 

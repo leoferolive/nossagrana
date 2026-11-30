@@ -14,6 +14,7 @@ const cat = (id: string, nome: string, extra: Partial<Categoria> = {}): Categori
   tipo: 'despesa',
   ativo: true,
   familiaId: 'f1',
+  papel: null,
   criadoPor: 'u1',
   criadoEm: '2026-01-01',
   ...extra,

@@ -1,5 +1,5 @@
 import { adicionarDias, adicionarMeses } from '../../utils/date.js';
-import { calcularMesReferencia } from './mes-referencia.service.js';
+import { calcularMesReferencia } from '@nossagrana/types';
 import type { CreateTransacaoInput, RegistrarTransacaoInput } from './transacao.types.js';
 
 /** Maximo de recorrencias quando ha data fim definida */

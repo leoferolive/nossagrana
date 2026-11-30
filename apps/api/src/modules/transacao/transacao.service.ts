@@ -7,7 +7,7 @@ import type {
 import type { ReferenciaOwnershipChecker } from '../../shared/referencia-ownership/referencia-ownership.types.js';
 import { referenciaEsperada } from '../../shared/referencia-ownership/referencia-ownership.validator.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.types.js';
-import { calcularMesReferencia } from './mes-referencia.service.js';
+import { calcularMesReferencia } from '@nossagrana/types';
 import { planejarRegistro, type PlanoRegistro } from './transacao.plano-registro.js';
 import type {
   CofrinhoHandler,

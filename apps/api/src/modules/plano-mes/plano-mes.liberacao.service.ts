@@ -1,4 +1,8 @@
-import type { PlanoMesLiberacaoResultado, PlanoMesPessoaLazer } from '@nossagrana/types';
+import {
+  mesAnterior,
+  type PlanoMesLiberacaoResultado,
+  type PlanoMesPessoaLazer,
+} from '@nossagrana/types';
 
 import { executarComIdempotencia } from '../../shared/idempotencia/idempotencia.executor.js';
 import type {
@@ -10,7 +14,6 @@ import { ReferenciaInvalidaError } from '../../shared/referencia-ownership/refer
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.types.js';
 import { deCentavos, paraCentavos } from '../cofrinho/cofrinho.centavos.js';
 import type { FamiliaRepository } from '../familia/familia.types.js';
-import { mesAnterior } from '../transacao/mes-referencia.service.js';
 import type { SnapshotNotifier } from '../transacao/transacao.types.js';
 import {
   ApenasAdminError,

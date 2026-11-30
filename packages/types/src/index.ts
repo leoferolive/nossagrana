@@ -11,6 +11,10 @@ export type TransactionType = z.infer<typeof transactionTypeSchema>;
 export const categoriaTipoSchema = z.enum(['receita', 'despesa']);
 export type CategoriaTipo = z.infer<typeof categoriaTipoSchema>;
 
+/** Papel da categoria no plano do mês: `'lazer'` marca a de lazer da família; as demais vêm `null`. */
+export const categoriaPapelSchema = z.enum(['lazer']).nullable();
+export type CategoriaPapel = z.infer<typeof categoriaPapelSchema>;
+
 export const healthResponseSchema = z.object({
   status: z.literal('ok'),
   app: z.literal('api'),
@@ -261,6 +265,7 @@ export const categoriaListResponseSchema = z.object({
       nome: z.string().min(1),
       tipo: categoriaTipoSchema,
       ativo: z.boolean(),
+      papel: categoriaPapelSchema,
       criadoPor: z.guid(),
       criadoEm: z.string(),
     }),
@@ -283,6 +288,7 @@ export const categoriaCreateResponseSchema = z.object({
     nome: z.string().min(1),
     tipo: categoriaTipoSchema,
     ativo: z.boolean(),
+    papel: categoriaPapelSchema,
     criadoPor: z.guid(),
     criadoEm: z.string(),
   }),
@@ -320,6 +326,7 @@ export const categoriaDeleteResponseSchema = z.object({
     nome: z.string().min(1),
     tipo: categoriaTipoSchema,
     ativo: z.boolean(),
+    papel: categoriaPapelSchema,
     criadoPor: z.guid(),
     criadoEm: z.string(),
   }),
@@ -955,3 +962,4 @@ export type DashboardCofrinhoResponse = z.infer<typeof dashboardCofrinhoResponse
 
 export * from './template-transacao.js';
 export * from './plano-mes.js';
+export * from './mes-referencia.js';

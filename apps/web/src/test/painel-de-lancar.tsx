@@ -34,6 +34,7 @@ export const categoria = (id: string, nome: string, tipo: 'despesa' | 'receita' 
   tipo,
   ativo: true,
   familiaId: 'f1',
+  papel: null,
   criadoPor: 'u1',
   criadoEm: '2026-01-01',
 });

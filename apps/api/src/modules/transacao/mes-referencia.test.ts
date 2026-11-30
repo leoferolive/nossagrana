@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calcularMesReferencia, mesDeVencimento } from './mes-referencia.service.js';
+import { calcularMesReferencia, mesAnterior, mesDeVencimento, proximoMes } from '@nossagrana/types';
 
 describe('calcularMesReferencia', () => {
   it('retorna mês da data para métodos não-crédito', () => {
@@ -60,5 +60,21 @@ describe('mesDeVencimento', () => {
     ['sem vencimento: o próprio mês', '2026-11', 25, null, '2026-11'],
   ])('%s', (_nome, mesReferencia, dataFechamento, dataVencimento, esperado) => {
     expect(mesDeVencimento({ mesReferencia, dataFechamento, dataVencimento })).toBe(esperado);
+  });
+});
+
+describe('virada de ano', () => {
+  it('compra depois do fechamento em dezembro cai em janeiro do ano seguinte', () => {
+    expect(
+      calcularMesReferencia({ data: new Date('2026-12-26'), tipo: 'credito', dataFechamento: 25 }),
+    ).toBe('2027-01');
+  });
+
+  it('fatura de dezembro com vencimento antes do fechamento vence em janeiro', () => {
+    expect(
+      mesDeVencimento({ mesReferencia: '2026-12', dataFechamento: 25, dataVencimento: 5 }),
+    ).toBe('2027-01');
+    expect(proximoMes('2026-12')).toBe('2027-01');
+    expect(mesAnterior('2027-01')).toBe('2026-12');
   });
 });

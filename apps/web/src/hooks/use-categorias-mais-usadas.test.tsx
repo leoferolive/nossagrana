@@ -20,6 +20,7 @@ const cat = (id: string, nome: string): Categoria => ({
   tipo: 'despesa',
   ativo: true,
   familiaId: 'f1',
+  papel: null,
   criadoPor: 'u1',
   criadoEm: '2026-01-01',
 });

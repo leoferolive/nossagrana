@@ -1,6 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { buildAppComFamiliasInMemory } from '../../shared/familia-access/tests/verificador-acesso-familia.in-memory.js';
+import { InMemoryLiberacaoLazerRepository } from './plano-mes.liberacao.repository.js';
+import { LiberacaoDuplicadaError } from './plano-mes.errors.js';
 import { RelogioSaoPaulo } from './plano-mes.relogio.js';
 
 /**
@@ -226,6 +228,23 @@ describe('/api/plano-mes — direito e liberação do lazer', () => {
     expect(liberarPassado.statusCode).toBe(409);
     expect(desfazerPassado.statusCode).toBe(409);
     expect(desfazerPassado.json().error.code).toBe('MES_FECHADO_PARA_LAZER');
+  });
+
+  it('liberação duplicada (disputa pelo índice único): 409 com o código, não 500', async () => {
+    // A unidade de trabalho trabalha sobre cópias dos repositórios: o espião vai no protótipo.
+    const buscar = vi
+      .spyOn(InMemoryLiberacaoLazerRepository.prototype, 'buscar')
+      .mockResolvedValue(null);
+    const criar = vi
+      .spyOn(InMemoryLiberacaoLazerRepository.prototype, 'criar')
+      .mockRejectedValue(new LiberacaoDuplicadaError(membroId, mes));
+
+    const res = await liberar({}, [membroId]);
+    buscar.mockRestore();
+    criar.mockRestore();
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('LIBERACAO_DUPLICADA');
   });
 
   it('corpo inválido: 400 (mês, lista vazia e id mal formado)', async () => {

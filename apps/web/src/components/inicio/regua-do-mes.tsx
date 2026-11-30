@@ -5,7 +5,7 @@ import { montarRegua, type MarcaDoDia } from '../../utils/regua-do-mes';
 
 interface ReguaDoMesProps {
   mes: string;
-  /** Hoje (AAAA-MM-DD), no relógio local. */
+  /** Hoje (AAAA-MM-DD), no fuso de São Paulo. */
   hoje: string;
   /** Totais do mês; `null` com o resumo em erro: some a barra, ficam as marcas e as legendas. */
   receitas: string | null;

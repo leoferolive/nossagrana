@@ -23,7 +23,7 @@ interface DadosDaRegua {
 interface EntradaDaRegua {
   /** Mês em foco (AAAA-MM). */
   mes: string;
-  /** Hoje (AAAA-MM-DD), no relógio local do aparelho. */
+  /** Hoje (AAAA-MM-DD), no fuso de São Paulo (`getTodayLocalISO`). */
   hoje: string;
   /** Totais do mês; `null` quando o resumo falhou: a régua segue, sem a barra nem a porcentagem. */
   receitas: string | null;

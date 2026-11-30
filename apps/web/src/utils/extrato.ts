@@ -68,7 +68,7 @@ const formatarDiaEMes = (d: Date): string => {
 
 /**
  * Rótulo do cabeçalho de dia: "Hoje · seg, 16 nov", "Ontem · dom, 15 nov" e "Sex, 13 nov".
- * `hoje` vem de `getTodayLocalISO`, para o rótulo seguir o dia do aparelho.
+ * `hoje` vem de `getTodayLocalISO`, para o rótulo seguir o dia de São Paulo.
  */
 export const rotuloDoDia = (data: string, hoje: string): string => {
   const rotulo = formatarDiaEMes(dataLocal(data));

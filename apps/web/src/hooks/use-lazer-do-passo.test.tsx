@@ -170,6 +170,17 @@ describe('useLazerDoPasso > desfazer e direito', () => {
     expect(result.current.erro).toMatch(/Só quem administra a família/);
   });
 
+  it('403 FAMILIA_SEM_ACESSO no direito não diz "só quem administra": é falta de acesso à família', async () => {
+    vi.mocked(planoMesService.definirDireito).mockRejectedValue(
+      new ApiError(403, 'x', undefined, 'FAMILIA_SEM_ACESSO'),
+    );
+    const { result } = montar();
+    await act(async () => {
+      await result.current.definirDireito('u1', '150.00');
+    });
+    expect(result.current.erro).toBe('Você não tem acesso a esta família.');
+  });
+
   it('desfazer: o 409 não cita a categoria de Lazer', async () => {
     vi.mocked(planoMesService.desfazerLazer).mockRejectedValue(
       new ApiError(409, 'x', undefined, 'MES_FECHADO_PARA_LAZER'),

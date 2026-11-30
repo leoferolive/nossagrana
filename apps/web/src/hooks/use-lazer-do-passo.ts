@@ -22,6 +22,7 @@ const MENSAGEM_POR_CODIGO: Record<string, string> = {
   LIBERACAO_DUPLICADA:
     'Essa pessoa já tem lazer liberado neste mês. Atualizamos o plano; confira e tente de novo.',
   APENAS_ADMIN: 'Só quem administra a família pode fazer isso.',
+  FAMILIA_SEM_ACESSO: 'Você não tem acesso a esta família.',
 };
 
 const mensagemDeFalha = (erro: unknown, aoNegar: string, nome: string | undefined): string => {

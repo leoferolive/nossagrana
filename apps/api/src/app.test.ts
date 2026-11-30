@@ -1714,20 +1714,6 @@ describe('Dashboard routes', () => {
     expect(body.mesAnterior).toBeNull();
   });
 
-  it('GET /api/dashboard/graficos retorna estrutura correta', async () => {
-    const res = await app.inject({
-      method: 'GET',
-      url: '/api/dashboard/graficos?mesReferencia=2026-03',
-      headers: { authorization: `Bearer ${accessToken}`, 'x-familia-id': familiaId },
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body).toHaveProperty('distribuicaoCategorias');
-    expect(body).toHaveProperty('evolucaoDiaria');
-    expect(Array.isArray(body.distribuicaoCategorias)).toBe(true);
-    expect(body.evolucaoDiaria).toHaveLength(31); // Março tem 31 dias
-  });
-
   it('GET /api/dashboard/orcamento sem orçamentos retorna []', async () => {
     const res = await app.inject({
       method: 'GET',

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -266,6 +266,58 @@ describe('Lazer de quem > edição com categoria desconhecida no painel', () => 
       onUpdate,
       transacaoParaEditar: { ...NO_LAZER, lazerDeUsuarioId: 'u-ana', lazerDaFamilia: false },
     });
+    fireEvent.click(chip('Mercado'));
+    fireEvent.click(chip('Salvar alterações'));
+    expect(onUpdate.mock.calls[0]?.[1]).toMatchObject({
+      lazerDeUsuarioId: null,
+      lazerDaFamilia: false,
+    });
+  });
+});
+
+describe('Lazer de quem > troca de tipo e categorias que chegam depois', () => {
+  const SALARIO = categoria('c-sal', 'Salário', 'receita');
+  const editarComDono = () => {
+    const onUpdate = vi.fn();
+    const utils = abrir({
+      onUpdate,
+      transacaoParaEditar: { ...NO_LAZER, lazerDeUsuarioId: 'u-ana', lazerDaFamilia: false },
+    });
+    return { onUpdate, ...utils };
+  };
+
+  it('de despesa de lazer para receita (categoria conhecida): o PATCH limpa o dono', () => {
+    poremCategorias([LAZER, MERCADO, SALARIO]);
+    poremMetodos([NUBANK]);
+    const { onUpdate } = editarComDono();
+    fireEvent.click(chip('Receita'));
+    expect(screen.queryByRole('group', { name: 'Lazer de quem' })).not.toBeInTheDocument();
+    fireEvent.click(chip('Salário'));
+    fireEvent.click(chip('Salvar alterações'));
+    expect(onUpdate.mock.calls[0]?.[1]).toMatchObject({
+      tipo: 'receita',
+      categoriaId: 'c-sal',
+      lazerDeUsuarioId: null,
+      lazerDaFamilia: false,
+    });
+  });
+
+  it('categorias que ainda não chegaram: o PATCH não leva dono e o painel não mostra o lazer', () => {
+    poremCategorias([]);
+    poremMetodos([NUBANK]);
+    const { onUpdate } = editarComDono();
+    expect(screen.queryByRole('group', { name: 'Lazer de quem' })).not.toBeInTheDocument();
+    fireEvent.click(chip('Salvar alterações'));
+    expect(onUpdate.mock.calls[0]?.[1]).not.toHaveProperty('lazerDeUsuarioId');
+    expect(onUpdate.mock.calls[0]?.[1]).not.toHaveProperty('lazerDaFamilia');
+  });
+
+  it('categorias que chegam depois de o painel abrir: os chips aparecem e trocar de categoria limpa o dono', () => {
+    poremCategorias([]);
+    poremMetodos([NUBANK]);
+    const { onUpdate } = editarComDono();
+    act(() => poremCategorias([LAZER, MERCADO]));
+    expect(grupo('Lazer de quem')).toBeInTheDocument();
     fireEvent.click(chip('Mercado'));
     fireEvent.click(chip('Salvar alterações'));
     expect(onUpdate.mock.calls[0]?.[1]).toMatchObject({

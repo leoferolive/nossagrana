@@ -12,18 +12,6 @@ export interface SnapshotMes {
   saldo: string;
 }
 
-export interface CategoriaGasto {
-  categoriaId: string;
-  categoriaNome: string;
-  total: string;
-}
-
-export interface DiaGasto {
-  dia: string; // "YYYY-MM-DD"
-  totalDespesas: string;
-  totalReceitas: string;
-}
-
 export interface OrcamentoVigente {
   categoriaId: string;
   categoriaNome: string;
@@ -38,8 +26,6 @@ export interface GastoCategoria {
 export interface DashboardRepository {
   getResumoMes(familiaId: string, mesReferencia: string): Promise<ResumoMes>;
   getSnapshotMes(familiaId: string, mesReferencia: string): Promise<SnapshotMes | null>;
-  getDistribuicaoCategorias(familiaId: string, mesReferencia: string): Promise<CategoriaGasto[]>;
-  getTransacoesPorDia(familiaId: string, mesReferencia: string): Promise<DiaGasto[]>;
   getOrcamentosVigentes(familiaId: string, mesReferencia: string): Promise<OrcamentoVigente[]>;
   getGastosPorCategoria(familiaId: string, mesReferencia: string): Promise<GastoCategoria[]>;
 }

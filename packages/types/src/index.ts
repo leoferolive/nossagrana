@@ -528,27 +528,6 @@ export const dashboardResumoResponseSchema = z.object({
 });
 export type DashboardResumoResponse = z.infer<typeof dashboardResumoResponseSchema>;
 
-export const dashboardDistribuicaoCategoriaSchema = z.object({
-  categoriaId: z.guid(),
-  categoriaNome: z.string(),
-  total: z.string(),
-  percentual: z.number(),
-});
-export type DashboardDistribuicaoCategoria = z.infer<typeof dashboardDistribuicaoCategoriaSchema>;
-
-export const dashboardEvolucaoDiariaSchema = z.object({
-  dia: z.string(),
-  totalDespesas: z.string(),
-  totalReceitas: z.string(),
-});
-export type DashboardEvolucaoDiaria = z.infer<typeof dashboardEvolucaoDiariaSchema>;
-
-export const dashboardGraficosResponseSchema = z.object({
-  distribuicaoCategorias: z.array(dashboardDistribuicaoCategoriaSchema),
-  evolucaoDiaria: z.array(dashboardEvolucaoDiariaSchema),
-});
-export type DashboardGraficosResponse = z.infer<typeof dashboardGraficosResponseSchema>;
-
 export const dashboardOrcamentoItemSchema = z.object({
   categoriaId: z.guid(),
   categoriaNome: z.string(),

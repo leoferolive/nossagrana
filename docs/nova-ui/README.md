@@ -141,12 +141,6 @@ correção:
 - A API não tem rota para excluir a conta (`DELETE /auth/account`), que os
   testes E2E tentavam usar para limpar os usuários criados.
 
-Pontos menores da Entrega 4 (PRs #202 e #203), sem correção:
-
-- Faltam testes para a troca de despesa para receita com dono do lazer e para a
-  lista de categorias que chega depois de o painel abrir (a lógica foi revisada).
-- `GET /api/dashboard/graficos` ficou sem uso no Web.
-
 Pontos menores do PR do Lançar:
 
 - Com o painel aberto, tocar no microfone e usar o voltar do navegador fecha o
@@ -343,6 +337,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, pontos menores: a marca de hoje leva o fechamento do cartão (anel `info` sobre o verde) e a legenda diz "Hoje fecha o <cartão>" ou "Hoje fecham N cartões"; com o resumo em erro a régua continua com as marcas e as legendas do dia e do fechamento, sem a barra nem a porcentagem, e o nome acessível acompanha ("Hoje é o dia 14 de 30 do mês").
 - 2026-11-30 — Entrega 4, pontos menores: o mês do Extrato mora no endereço: trocar de mês na pílula substitui a entrada do histórico com `?mes=AAAA-MM` (o mês corrente sai do endereço e `?lancar=` é preservado), então o voltar do navegador não percorre os meses.
 - 2026-11-30 — Entrega 4, pontos menores: conferido que a abertura já mantinha a família ativa em 429, 5xx, rede fora e tempo esgotado de `/familias/minhas` (só uma resposta 200 sem a família persistida a descarta) e que o 429 no refresh deixa a família intacta no storage; o item estava defasado, então esta tarefa só acrescentou os testes que travam o comportamento (200 sem a família, 429, 503, 500, 429 real do `ApiClient`, 429 no refresh). Nenhum código de produção mudou.
+- 2026-11-30 — Entrega 4, pontos menores: testes do Lançar para a troca de despesa de lazer para receita (o PATCH limpa o dono) e para a lista de categorias que chega depois de o painel abrir (antes, nada de dono no corpo nem chips de lazer; depois, o comportamento normal). Saiu `GET /api/dashboard/graficos` com serviço, repositório (InMemory e Drizzle), schema, testes e os tipos de `packages/types` que só ela usava; nenhuma chamada em `apps/web`, `apps/e2e` nem nos manifests. Nenhuma migration.
 
 ## Decisões fechadas
 

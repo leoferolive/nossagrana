@@ -3,9 +3,7 @@ import { and, eq, gte, lte, or, sql } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { categorias, orcamentoCategoria, snapshotsMensais, transacoes } from '../../db/schema.js';
 import type {
-  CategoriaGasto,
   DashboardRepository,
-  DiaGasto,
   GastoCategoria,
   OrcamentoVigente,
   ResumoMes,
@@ -84,54 +82,6 @@ export class InMemoryDashboardRepository implements DashboardRepository {
     return s ?? null;
   }
 
-  async getDistribuicaoCategorias(
-    familiaId: string,
-    mesReferencia: string,
-  ): Promise<CategoriaGasto[]> {
-    const despesas = this._transacoes.filter(
-      (t) =>
-        t.familiaId === familiaId &&
-        t.mesReferencia === mesReferencia &&
-        t.tipo === 'despesa' &&
-        !t.categoriaSistema,
-    );
-    const map = new Map<string, { nome: string; total: number }>();
-    for (const t of despesas) {
-      const existing = map.get(t.categoriaId);
-      if (existing) existing.total += parseFloat(t.valor);
-      else
-        map.set(t.categoriaId, {
-          nome: t.categoriaNome ?? t.categoriaId,
-          total: parseFloat(t.valor),
-        });
-    }
-    return Array.from(map.entries())
-      .map(([categoriaId, { nome, total }]) => ({
-        categoriaId,
-        categoriaNome: nome,
-        total: total.toFixed(2),
-      }))
-      .sort((a, b) => parseFloat(b.total) - parseFloat(a.total));
-  }
-
-  async getTransacoesPorDia(familiaId: string, mesReferencia: string): Promise<DiaGasto[]> {
-    const ts = this._transacoes.filter(
-      (t) => t.familiaId === familiaId && t.mesReferencia === mesReferencia,
-    );
-    const map = new Map<string, { despesas: number; receitas: number }>();
-    for (const t of ts) {
-      const existing = map.get(t.data) ?? { despesas: 0, receitas: 0 };
-      if (t.tipo === 'despesa') existing.despesas += parseFloat(t.valor);
-      else existing.receitas += parseFloat(t.valor);
-      map.set(t.data, existing);
-    }
-    return Array.from(map.entries()).map(([dia, { despesas, receitas }]) => ({
-      dia,
-      totalDespesas: despesas.toFixed(2),
-      totalReceitas: receitas.toFixed(2),
-    }));
-  }
-
   async getOrcamentosVigentes(
     familiaId: string,
     mesReferencia: string,
@@ -197,43 +147,6 @@ export class DrizzleDashboardRepository implements DashboardRepository {
       )
       .limit(1);
     return rows[0] ?? null;
-  }
-
-  async getDistribuicaoCategorias(
-    familiaId: string,
-    mesReferencia: string,
-  ): Promise<CategoriaGasto[]> {
-    return db
-      .select({
-        categoriaId: transacoes.categoriaId,
-        categoriaNome: categorias.nome,
-        total: sql<string>`SUM(${transacoes.valor}::numeric)::text`,
-      })
-      .from(transacoes)
-      .innerJoin(categorias, eq(transacoes.categoriaId, categorias.id))
-      .where(
-        and(
-          eq(transacoes.familiaId, familiaId),
-          eq(transacoes.mesReferencia, mesReferencia),
-          eq(transacoes.tipo, 'despesa'),
-          eq(categorias.sistema, false),
-        ),
-      )
-      .groupBy(transacoes.categoriaId, categorias.nome)
-      .orderBy(sql`SUM(${transacoes.valor}::numeric) DESC`);
-  }
-
-  async getTransacoesPorDia(familiaId: string, mesReferencia: string): Promise<DiaGasto[]> {
-    return db
-      .select({
-        dia: transacoes.data,
-        totalDespesas: sql<string>`COALESCE(SUM(CASE WHEN ${transacoes.tipo} = 'despesa' THEN ${transacoes.valor}::numeric ELSE 0 END), 0)::text`,
-        totalReceitas: sql<string>`COALESCE(SUM(CASE WHEN ${transacoes.tipo} = 'receita' THEN ${transacoes.valor}::numeric ELSE 0 END), 0)::text`,
-      })
-      .from(transacoes)
-      .where(and(eq(transacoes.familiaId, familiaId), eq(transacoes.mesReferencia, mesReferencia)))
-      .groupBy(transacoes.data)
-      .orderBy(transacoes.data);
   }
 
   async getOrcamentosVigentes(

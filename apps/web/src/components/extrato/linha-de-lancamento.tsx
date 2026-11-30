@@ -12,8 +12,15 @@ const parcelaDe = (t: Transacao): string | null =>
     ? `${t.parcelaAtual}/${t.numeroParcelas}`
     : null;
 
-const metadadoDe = (t: Transacao, categoriaNome: string, metodoNome: string | null): string =>
-  [categoriaNome, metodoNome, parcelaDe(t), t.recorrente ? 'Recorrente' : null]
+interface PartesDoMetadado {
+  categoriaNome: string;
+  /** "Lazer de Leo": vem logo depois da categoria, onde o corte do `truncate` chega por último. */
+  lazer: string | null;
+  metodoNome: string | null;
+}
+
+const metadadoDe = (t: Transacao, { categoriaNome, lazer, metodoNome }: PartesDoMetadado): string =>
+  [categoriaNome, lazer, metodoNome, parcelaDe(t), t.recorrente ? 'Recorrente' : null]
     .filter((parte): parte is string => Boolean(parte))
     .join(' · ');
 
@@ -23,10 +30,14 @@ const metadadoDe = (t: Transacao, categoriaNome: string, metodoNome: string | nu
  * contexto do Extrato.
  */
 export const LinhaDeLancamento = ({ transacao }: { transacao: Transacao }) => {
-  const { nomeDaCategoria, nomeDoMetodo, onAbrir } = useDadosDoExtrato();
+  const { nomeDaCategoria, nomeDoMetodo, rotuloDoLazer, onAbrir } = useDadosDoExtrato();
   const categoriaNome = nomeDaCategoria(transacao.categoriaId);
   const titulo = transacao.descricao || categoriaNome;
-  const metadado = metadadoDe(transacao, categoriaNome, nomeDoMetodo(transacao.metodoPagamentoId));
+  const metadado = metadadoDe(transacao, {
+    categoriaNome,
+    lazer: rotuloDoLazer(transacao),
+    metodoNome: nomeDoMetodo(transacao.metodoPagamentoId),
+  });
   const valor = formatarComSinal(valorAssinadoCentavos(transacao));
   return (
     <li>

@@ -8,6 +8,8 @@ export interface DadosDoExtrato {
   nomeDaCategoria: (id: string | null) => string;
   /** Nome da forma de pagamento; `null` quando o lançamento não tem. */
   nomeDoMetodo: (id: string | null) => string | null;
+  /** De quem é o gasto de lazer ("Lazer de Leo"); `null` nas demais linhas. */
+  rotuloDoLazer: (transacao: Transacao) => string | null;
   onAbrir: (transacao: Transacao) => void;
 }
 

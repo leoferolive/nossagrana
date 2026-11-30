@@ -26,11 +26,13 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 
 ## Checkpoint
 
-**Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 em andamento:
-backend do plano do mês (#198), Planejar com os passos 1 a 3 (#201) e o passo 4
-com "Lazer de quem" no Lançar (#202) mergeados e em dev (v1.0.70).
-**Próximo passo:** o PR do Início (saldo, régua do mês, plano, aviso e últimos
-lançamentos), que fecha a Entrega 4.
+**Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 concluída
+quando o PR do Início for mergeado: backend do plano do mês (#198), Planejar com
+os passos 1 a 3 (#201) e o passo 4 com "Lazer de quem" no Lançar (#202) estão
+mergeados e em dev (v1.0.70); o PR do Início troca o dashboard antigo por topo
+com a família, saldo do mês, régua do mês, cartão do plano, aviso de limite
+estourado e os dois últimos lançamentos. **Próximo passo:** validar o Início no
+navegador e rodar o E2E; depois, escolher o próximo item de "Depois (sem data)".
 
 Decisões pendentes com o usuário:
 
@@ -120,7 +122,7 @@ Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passo
 - [x] 2026-11-29 — Planejar com os quatro passos e a sobra do plano
 - [x] 2026-11-29 — Passos 1 a 3 sobre os modelos de lançamento existentes
 - [x] 2026-11-30 — Passo 4: lazer de cada um
-- [ ] Início: saldo, régua do mês, plano, aviso e últimos lançamentos
+- [x] 2026-11-30 — Início: saldo, régua do mês, plano, aviso e últimos lançamentos
 - [x] 2026-11-30 — Lançar: "Lazer de quem" e aviso do mês em que desconta
 
 ### Depois (sem data)
@@ -317,6 +319,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, PR 3, achados do Codex (2ª rodada): `buscar` da store de membros revalida a cada chamada (cada tela que monta), mantém a lista na tela durante a recarga, não mostra erro se a revalidação falha com lista já carregada e só evita busca duplicada quando uma está em voo (um número de geração descarta resposta de família anterior); `useCartoesDeCredito` e `useDadosDoPainel` ignoram a resposta de categorias e formas de pagamento quando a família ativa mudou no meio do pedido (`aindaEhAFamiliaAtiva`), que antes gravava dados da família anterior na store global.
 - 2026-11-30 — Entrega 4, PR 3, achado do Codex (3ª rodada): o mês em que o passo 4 escreve e o "Continuar no lazer" do Planejar passam a usar `mesCorrenteEmSaoPaulo()` (utils/date.ts, `Intl` com America/Sao_Paulo), o mesmo relógio da API, em vez do fuso do aparelho; na virada do mês, um aparelho em UTC oferecia o mês novo (409) e travava o que a API ainda aceita. As outras telas seguem com `getCurrentMonth`.
 - 2026-11-30 — Entrega 4, PR 4, tarefa 1: a régua do mês (`utils/regua-do-mes.ts` e `components/inicio/regua-do-mes.tsx`) calcula tudo sobre o texto AAAA-MM-DD, sem conversão de fuso: dias do mês (fevereiro 28/29), marcas passadas, "hoje" e futuras, barra de despesas sobre receitas limitada a 100% (sem receitas, barra vazia e "Sem receitas lançadas"; acima de 100% a legenda diz "Saiu mais do que entrou", em vez de repetir um número que a barra não mostra) e o próximo fechamento a partir de hoje (cartão sem dia não entra; dia 31 num mês de 30 dias fecha no último dia; mês passado e futuro não têm a frase). Marcas de fechamento só aparecem de hoje em diante. Cores novas viram os tokens `regua-trilho`, `regua-passado` e `regua-futuro` (sem teste de contraste: são decorativas e a régua tem nome acessível).
+- 2026-11-30 — Entrega 4, PR 4, tarefa 2: `dashboard-page` virou `inicio-page` e segue o roteiro "Mês em foco": `TopoDoInicio` (botão da família para `/familias`, nome de `/familias/minhas` na `useNomeDaFamiliaStore`, pílula de mês até o corrente; o título "Início" fica `sr-only`), `SaldoDoMes` (46/800, "−" e `danger` no negativo, esqueleto e erro "Não foi possível carregar o saldo"), `ReguaDoMes`, `CartaoDoPlanoInicio` (as quatro linhas do Planejar, extraídas para `LinhasDoPlano`, sem sobra nem "Continuar"; todas as linhas são links, a em andamento é destacada; mês passado sem link nem destaque), `AvisoDeLimite` (maior excesso primeiro; "X e mais N passaram do limite") e `UltimosLancamentos` (dois mais recentes por data e criação, com a `LinhaDeLancamento` do Extrato). Saíram cartões Receitas/Despesas com variação, pizza, evolução diária, bloco de orçamento e de cofrinhos. A `useDashboardStore` guarda só resumo e limites do mês, por `familiaId|mês`: recarregar o mesmo mês mantém os dados na tela, trocar de mês os zera, cada bloco falha sozinho e a resposta de carga superada ou de família que deixou de ser a ativa é descartada (`aindaEhAFamiliaAtiva`); o `useDashboardDoMes` recarrega pela `versao` de transações. A store de nome da família entra em `limparDadosDaFamilia`. `useCartoesDeCredito` passou a revalidar as formas de pagamento a cada montagem (a régua precisa do dia de fechamento atual) e as cargas de categorias e formas de pagamento do Extrato (agora em `useDadosDoExtratoDaTela`, compartilhado com o Início) ignoram resposta de família anterior. Desvios do plano: "Ver extrato" leva a `/extrato?mes=AAAA-MM` e o Extrato passou a abrir no mês do endereço (inválido ou futuro vale o corrente), porque o plano pede o mesmo mês; o aviso leva a `/planejar/limites` sem mês, porque Limites por categoria lista os limites vigentes e não tem mês na tela (o link do Planejar também não leva); o `mockSessao` dos testes de App passou a manter a store real de sessão em sincronia com o `useAuth` falso.
 
 ## Decisões fechadas
 

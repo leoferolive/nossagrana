@@ -14,6 +14,8 @@ interface PassoDoPlanoProps {
   tom?: 'receita' | 'desconto';
   /** Sem destino, a linha só informa (o passo 4 ainda não tem tela). */
   destino?: string;
+  /** O passo em andamento ganha o fundo `accent-soft`; desligado, a linha só informa. */
+  destacar?: boolean;
 }
 
 const NOME_DO_ESTADO: Record<EstadoDoPasso, string> = {
@@ -53,6 +55,7 @@ export const PassoDoPlano = ({
   valor,
   tom = 'desconto',
   destino,
+  destacar = true,
 }: PassoDoPlanoProps) => {
   const corpo = (
     <>
@@ -69,7 +72,7 @@ export const PassoDoPlano = ({
     </>
   );
   return (
-    <li className={estado === 'andamento' ? 'bg-accent-soft' : undefined}>
+    <li className={destacar && estado === 'andamento' ? 'bg-accent-soft' : undefined}>
       {destino ? (
         <Link to={destino} className={`${CLASSES_DA_LINHA} transition-colors hover:bg-surface`}>
           {corpo}

@@ -9,6 +9,7 @@ import { useDashboardStore } from './dashboard.store';
 import { limparDadosDaFamilia } from './limpar-dados-da-familia';
 import { useMembrosStore } from './membros.store';
 import { useMetodoPagamentoStore } from './metodo-pagamento.store';
+import { useNomeDaFamiliaStore } from './nome-da-familia.store';
 import { useTemplateTransacaoStore } from './template-transacao.store';
 import { useTransacaoStore } from './transacao.store';
 
@@ -29,9 +30,10 @@ describe('limparDadosDaFamilia', () => {
   it('zera todas as stores que guardam dado de família', () => {
     useCategoriaStore.setState({ categorias: [{ id: 'c' } as never], erro: 'x' });
     useCofrinhoStore.setState({ cofrinhos: [{ id: 'k' } as never] });
-    useDashboardStore.setState({ orcamento: [{ id: 'o' } as never], error: 'x' });
+    useDashboardStore.setState({ chave: 'f1|2026-11', orcamento: [], erroResumo: 'x' });
     useMembrosStore.setState({ familiaId: 'f1', membros: [{ usuarioId: 'u' } as never] });
     useMetodoPagamentoStore.setState({ metodos: [{ id: 'm' } as never] });
+    useNomeDaFamiliaStore.setState({ familiaId: 'f1', nome: 'Silva' });
     useTemplateTransacaoStore.setState({ templates: [{ id: 't' } as never] });
     useTransacaoStore.setState({
       transacoes: [{ id: 'x' } as never],
@@ -42,11 +44,13 @@ describe('limparDadosDaFamilia', () => {
 
     expect(useCategoriaStore.getState().categorias).toEqual([]);
     expect(useCofrinhoStore.getState().cofrinhos).toEqual([]);
-    expect(useDashboardStore.getState().orcamento).toEqual([]);
-    expect(useDashboardStore.getState().error).toBeNull();
+    expect(useDashboardStore.getState().orcamento).toBeNull();
+    expect(useDashboardStore.getState().chave).toBeNull();
+    expect(useDashboardStore.getState().erroResumo).toBeNull();
     expect(useMembrosStore.getState().membros).toEqual([]);
     expect(useMembrosStore.getState().familiaId).toBeNull();
     expect(useMetodoPagamentoStore.getState().metodos).toEqual([]);
+    expect(useNomeDaFamiliaStore.getState()).toMatchObject({ familiaId: null, nome: null });
     expect(useTemplateTransacaoStore.getState().templates).toEqual([]);
     expect(useTransacaoStore.getState().transacoes).toEqual([]);
     expect(useTransacaoStore.getState().filtros).toEqual({});

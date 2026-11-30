@@ -189,6 +189,30 @@ describe('ExtratoPage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Sáb, 31 out' })).toBeInTheDocument();
   });
 
+  it('abre no mês do endereço (?mes=), como o "Ver extrato" do Início de um mês passado', async () => {
+    listaDoMes(T({ data: '2026-10-05', mesReferencia: '2026-10' }));
+    renderPagina(
+      <ExtratoPage familiaId="f1" onNovaTransacao={vi.fn()} onEditarTransacao={vi.fn()} />,
+      '/extrato?mes=2026-10',
+    );
+    await screen.findByText('Mercado');
+    expect(transacaoService.listar).toHaveBeenCalledWith(
+      expect.objectContaining({ mesReferencia: '2026-10' }),
+      'f1',
+    );
+    expect(screen.getByText('Outubro de 2026')).toBeInTheDocument();
+  });
+
+  it('mês do endereço inválido ou depois do corrente abre no mês corrente', async () => {
+    listaDoMes();
+    renderPagina(
+      <ExtratoPage familiaId="f1" onNovaTransacao={vi.fn()} onEditarTransacao={vi.fn()} />,
+      '/extrato?mes=2027-03',
+    );
+    await screen.findByText('Nenhum lançamento em novembro');
+    expect(screen.getByText('Novembro de 2026')).toBeInTheDocument();
+  });
+
   it('tocar numa linha abre a edição daquela transação', async () => {
     const t = T({ descricao: 'Mercado' });
     listaDoMes(t);

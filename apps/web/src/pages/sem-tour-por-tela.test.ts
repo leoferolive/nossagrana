@@ -15,7 +15,7 @@ describe('um único tour de boas-vindas', () => {
     expect(fontesDasPaginas.length).toBeGreaterThanOrEqual(15);
   });
 
-  it.each(fontesDasPaginas.filter(([caminho]) => caminho !== './dashboard-page.tsx'))(
+  it.each(fontesDasPaginas.filter(([caminho]) => caminho !== './inicio-page.tsx'))(
     '%s não monta tour',
     (_caminho, fonte) => {
       expect(fonte).not.toContain('FirstTimeTour');
@@ -25,6 +25,6 @@ describe('um único tour de boas-vindas', () => {
   );
 
   it('o Início monta o tour de boas-vindas', () => {
-    expect(paginas['./dashboard-page.tsx']).toContain('<TourBoasVindas />');
+    expect(paginas['./inicio-page.tsx']).toContain('<TourBoasVindas />');
   });
 });

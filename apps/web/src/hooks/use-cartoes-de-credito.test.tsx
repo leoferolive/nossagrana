@@ -44,6 +44,16 @@ describe('useCartoesDeCredito', () => {
     expect(result.current[0]).toMatchObject({ nome: 'Nubank', dataFechamento: 25 });
   });
 
+  it('revalida ao montar mesmo com a store cheia, sem esvaziar a lista enquanto isso', async () => {
+    useMetodoPagamentoStore.setState({ metodos: [cartao('c1', 'Nubank')] });
+    vi.mocked(metodoPagamentoService.listar).mockReturnValue(new Promise(() => {}) as never);
+
+    const { result } = renderHook(() => useCartoesDeCredito('f1'));
+
+    expect(metodoPagamentoService.listar).toHaveBeenCalledWith('f1');
+    expect(result.current).toHaveLength(1);
+  });
+
   it('a resposta da família anterior, que chega depois da troca, não entra na store', async () => {
     let resolver: (v: { metodosPagamento: ReturnType<typeof cartao>[] }) => void = () => {};
     vi.mocked(metodoPagamentoService.listar).mockReturnValue(

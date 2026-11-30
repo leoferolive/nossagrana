@@ -10,6 +10,7 @@ export {
   ArrowLeft as IconVoltar,
   ArrowRight as IconAvancar,
   ChevronLeft as IconMesAnterior,
+  ChevronDown as IconExpandir,
   ChevronRight as IconChevron,
   ChevronRight as IconProximoMes,
   X as IconFechar,

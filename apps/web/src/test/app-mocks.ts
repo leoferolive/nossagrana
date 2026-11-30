@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import { useAuth } from '../contexts/use-auth';
+import { useAuthSessionStore } from '../stores/auth-session.store';
 
 vi.mock('../services/core-financeiro.service', () => ({
   lazyApiClient: { request: vi.fn() },
@@ -18,6 +19,13 @@ vi.mock('../services/core-financeiro.service', () => ({
     desativar: vi.fn().mockResolvedValue({ success: true }),
   },
   coreFinanceiroService: {
+    getDashboardResumo: vi.fn().mockResolvedValue({
+      mesReferencia: '2026-11',
+      totalReceitas: '0.00',
+      totalDespesas: '0.00',
+      saldo: '0.00',
+      mesAnterior: null,
+    }),
     getDashboardOrcamento: vi.fn().mockResolvedValue([]),
     getOrcamentos: vi.fn().mockResolvedValue({ orcamentos: [] }),
     getRelatorioDistribuicao: vi.fn().mockResolvedValue({ distribuicao: [] }),
@@ -118,27 +126,6 @@ vi.mock('../contexts/use-auth', () => ({
   })),
 }));
 
-// fetchAll precisa de identidade estável entre renders: DashboardPage a usa como
-// dependência de useEffect (src/pages/dashboard-page.tsx). Uma factory que cria um
-// vi.fn() novo a cada chamada do hook quebra essa estabilidade e, combinada com o
-// fetchAll real (não mockado) de useCofrinhoStore disparando set() a cada chamada,
-// gera um loop infinito de render que trava o event loop nos testes.
-const dashboardFetchAll = vi.fn();
-vi.mock('../stores/dashboard.store', () => ({
-  // `setState` existe porque limparDadosDaFamilia zera a store real ao trocar de família ou sair.
-  useDashboardStore: Object.assign(
-    vi.fn(() => ({
-      resumo: null,
-      graficos: null,
-      orcamento: [],
-      loading: false,
-      error: null,
-      fetchAll: dashboardFetchAll,
-    })),
-    { setState: vi.fn() },
-  ),
-}));
-
 const websocketConnect = vi.fn();
 const websocketDisconnect = vi.fn();
 vi.mock('../stores/websocket.store', () => ({
@@ -190,6 +177,7 @@ export const resetAppMocks = () => {
     setAccessToken: vi.fn(),
     updateFamiliaIdAtiva: vi.fn(),
   }));
+  useAuthSessionStore.setState({ familiaIdAtiva: 'fam-test' });
 };
 
 interface OpcoesSessao {
@@ -206,6 +194,13 @@ interface OpcoesSessao {
 export const mockSessao = ({ autenticado = false, familiaAtiva = null }: OpcoesSessao = {}) => {
   let estaAutenticado = autenticado;
   let familia = familiaAtiva;
+  // O `useAuth` é falso, mas as telas e as stores perguntam a família ativa à store real
+  // (`aindaEhAFamiliaAtiva`): as duas precisam concordar.
+  const escolherFamilia = (id: string | null) => {
+    familia = id;
+    useAuthSessionStore.setState({ familiaIdAtiva: id });
+  };
+  escolherFamilia(familia);
   vi.mocked(useAuth).mockImplementation(() => ({
     isAuthenticated: estaAutenticado,
     accessToken: estaAutenticado ? 'token' : null,
@@ -215,12 +210,10 @@ export const mockSessao = ({ autenticado = false, familiaAtiva = null }: OpcoesS
     }),
     logout: vi.fn(() => {
       estaAutenticado = false;
-      familia = null;
+      escolherFamilia(null);
     }),
     setAccessToken: vi.fn(),
-    updateFamiliaIdAtiva: vi.fn((id: string) => {
-      familia = id;
-    }),
+    updateFamiliaIdAtiva: vi.fn(escolherFamilia),
   }));
 };
 

@@ -30,17 +30,16 @@ describe('cores de saída e de ação', () => {
     expect(conteudo).not.toMatch(/text-danger">\{?formatBRL\((cat|item|despesas)/);
   });
 
-  it.each([
-    './pages/dashboard-page.tsx',
-    './pages/relatorios-page.tsx',
-    './pages/historico-page.tsx',
-  ])('%s: rótulos "Despesas" e "Saldo" são neutros', (caminho) => {
-    const conteudo = fonte(caminho);
-    expect(conteudo).not.toMatch(/text-danger[^>]*>\s*Despesas/);
-    expect(conteudo).not.toMatch(/text-primary[^>]*>\s*Saldo/);
-    expect(conteudo).not.toContain('border-danger bg-panel');
-    expect(conteudo).not.toContain('border-primary bg-panel');
-  });
+  it.each(['./pages/inicio-page.tsx', './pages/relatorios-page.tsx', './pages/historico-page.tsx'])(
+    '%s: rótulos "Despesas" e "Saldo" são neutros',
+    (caminho) => {
+      const conteudo = fonte(caminho);
+      expect(conteudo).not.toMatch(/text-danger[^>]*>\s*Despesas/);
+      expect(conteudo).not.toMatch(/text-primary[^>]*>\s*Saldo/);
+      expect(conteudo).not.toContain('border-danger bg-panel');
+      expect(conteudo).not.toContain('border-primary bg-panel');
+    },
+  );
 
   it('Retirar não é âmbar cheio, na tela do cofrinho nem no modal', () => {
     expect(fonte('./pages/cofrinho-detalhe-page.tsx')).not.toContain('bg-warning ');

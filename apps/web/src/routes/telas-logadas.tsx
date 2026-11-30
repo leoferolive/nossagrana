@@ -5,11 +5,11 @@ import { AjudaPage } from '@/pages/ajuda-page';
 import { CategoriasPage } from '@/pages/categorias-page';
 import { CofrinhoDetalhePage } from '@/pages/cofrinho-detalhe-page';
 import { CofrinhosPage } from '@/pages/cofrinhos-page';
-import { DashboardPage } from '@/pages/dashboard-page';
 import { ExtratoPage } from '@/pages/extrato-page';
 import { FamilySettingsPage } from '@/pages/family-settings-page';
 import { FaturaPage } from '@/pages/fatura-page';
 import { HistoricoPage } from '@/pages/historico-page';
+import { InicioPage } from '@/pages/inicio-page';
 import { MaisPage } from '@/pages/mais-page';
 import { MetodosPagamentoPage } from '@/pages/metodos-pagamento-page';
 import { OrcamentoPage } from '@/pages/orcamento-page';
@@ -28,8 +28,8 @@ import { useContextoLogado } from './contexto-logado';
 // o contexto de lançar). Na navegação, as páginas falam direto, por `useNavegacao` e pelos cabeçalhos.
 
 export const InicioRota = () => {
-  const { familiaId, onNovaTransacao } = useContextoLogado();
-  return <DashboardPage familiaId={familiaId} onNovaTransacao={onNovaTransacao} />;
+  const { familiaId, onEditarTransacao } = useContextoLogado();
+  return <InicioPage familiaId={familiaId} onEditarTransacao={onEditarTransacao} />;
 };
 
 export const ExtratoRota = () => {

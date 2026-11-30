@@ -56,6 +56,17 @@ beforeEach(() => {
     return { cofrinho: cofrinhoBase, movimentacoes: [], aporteRecorrenteAtivo: null };
   });
   vi.mocked(metodoPagamentoService.listar).mockResolvedValue({ metodosPagamento: [cartao] });
+  vi.mocked(coreFinanceiroService.getDashboardResumo).mockImplementation(async (familiaId) =>
+    familiaId === 'fam-outra'
+      ? new Promise<never>(() => {})
+      : {
+          mesReferencia: getCurrentMonth(),
+          totalReceitas: '9000.00',
+          totalDespesas: '4679.00',
+          saldo: '4321.00',
+          mesAnterior: null,
+        },
+  );
 });
 
 afterEach(() => {
@@ -193,10 +204,10 @@ describe('App > troca de família com id no endereço', () => {
     expect(screen.queryByText(/viagem europa/i)).not.toBeInTheDocument();
   });
 
-  it('depois de sair e entrar com outra conta, o Início não mostra o cofrinho da conta anterior', async () => {
+  it('depois de sair e entrar com outra conta, o Início não mostra o saldo da conta anterior', async () => {
     const { familiaService } = await import('./services/auth.service');
     renderApp('/');
-    expect(await screen.findByText(/viagem europa/i)).toBeInTheDocument();
+    expect(await screen.findByText(/R\$\s*4\.321,00/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Mais' }));
     fireEvent.click(await within(screen.getByRole('main')).findByRole('button', { name: 'Sair' }));
     await screen.findByRole('form', { name: /login/i });
@@ -205,11 +216,29 @@ describe('App > troca de família com id no endereço', () => {
     fireEvent.submit(screen.getByRole('form', { name: /login/i }));
 
     await waitFor(() => tituloNoConteudo(/^início$/i));
-    expect(screen.queryByText(/viagem europa/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/4\.321,00/)).not.toBeInTheDocument();
+  });
+
+  it('depois da troca de família, o Início não mostra o saldo da família anterior', async () => {
+    const { familiaService } = await import('./services/auth.service');
+    vi.mocked(familiaService.listarMinhas).mockResolvedValue({ familias: FAMILIAS });
+    renderApp('/');
+    expect(await screen.findByText(/R\$\s*4\.321,00/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /trocar de família/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /praia/i }));
+    await waitFor(() => tituloNoConteudo(/^início$/i));
+
+    expect(screen.queryByText(/4\.321,00/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Carregando o saldo' })).toBeInTheDocument();
   });
 
   it('a troca de família limpa os métodos de pagamento da família anterior', async () => {
     useMetodoPagamentoStore.setState({ metodos: [cartao] });
+    // O Início da família nova busca as formas de pagamento dela: a outra família não tem nenhuma.
+    vi.mocked(metodoPagamentoService.listar).mockImplementation(async (familiaId) => ({
+      metodosPagamento: familiaId === 'fam-outra' ? [] : [cartao],
+    }));
     const { familiaService } = await import('./services/auth.service');
     vi.mocked(familiaService.listarMinhas).mockResolvedValue({ familias: FAMILIAS });
     renderApp('/familias');

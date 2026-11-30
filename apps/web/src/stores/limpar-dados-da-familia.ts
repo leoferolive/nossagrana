@@ -4,6 +4,7 @@ import { useAvisoStore } from './aviso.store';
 import { useCategoriaStore } from './categoria.store';
 import { useCofrinhoStore } from './cofrinho.store';
 import { useDashboardStore } from './dashboard.store';
+import { useMembrosStore } from './membros.store';
 import { useMetodoPagamentoStore } from './metodo-pagamento.store';
 import { useTemplateTransacaoStore } from './template-transacao.store';
 import { useTransacaoStore } from './transacao.store';
@@ -27,6 +28,7 @@ export const limparDadosDaFamilia = (): void => {
     loading: false,
     error: null,
   });
+  useMembrosStore.getState().reset();
   useMetodoPagamentoStore.setState({ metodos: [], carregando: false, erro: null });
   useTemplateTransacaoStore.setState({ templates: [], carregando: false, erro: null });
   useTransacaoStore.setState({ transacoes: [], carregando: false, erro: null, filtros: {} });

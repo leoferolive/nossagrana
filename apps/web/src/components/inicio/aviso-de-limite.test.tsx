@@ -84,4 +84,27 @@ describe('AvisoDeLimite', () => {
     mostrar([limite('Lazer', '100.00', '150.00', 'exceeded')], false, vi.fn(), '2026-09');
     expect(screen.getByRole('link')).toHaveAttribute('href', '/planejar/limites?mes=2026-09');
   });
+
+  it('só conta excesso real em centavos, ignorando o status arredondado da API', () => {
+    mostrar([
+      limite('Quase', '1000.00', '999.60', 'exceeded'),
+      limite('Igual', '1000.00', '1000.00', 'exceeded'),
+    ]);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('um centavo acima do limite já é aviso, mesmo com outro status', () => {
+    mostrar([limite('Casa', '1000.00', '1000.01', 'warning')]);
+    expect(
+      screen.getByRole('link', { name: /Casa passou do limite em R\$\s*0,01/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('os que não excedem de verdade não entram na contagem de "e mais N"', () => {
+    mostrar([
+      limite('Casa', '100.00', '150.00', 'exceeded'),
+      limite('Igual', '100.00', '100.00', 'exceeded'),
+    ]);
+    expect(screen.getByRole('link', { name: /^Casa passou do limite em/ })).toBeInTheDocument();
+  });
 });

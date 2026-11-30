@@ -20,15 +20,19 @@ interface Estourado {
   excessoEmCentavos: number;
 }
 
-/** Os limites estourados, do maior excesso para o menor. */
+/**
+ * Os limites com excesso real (gasto menos limite, em centavos, maior que zero), do maior para o
+ * menor. O `status` da API não serve: ela arredonda o percentual e marca `exceeded` a partir de
+ * 100, então R$ 999,60 de R$ 1.000,00 ou gasto igual ao limite pareceriam estourados.
+ */
 const estourados = (limites: DashboardOrcamentoItem[]): Estourado[] =>
   limites
-    .filter((limite) => limite.status === 'exceeded')
     .map((limite) => ({
       nome: limite.categoriaNome,
       excessoEmCentavos:
         decimalParaCentavos(limite.totalGasto) - decimalParaCentavos(limite.valorLimite),
     }))
+    .filter((limite) => limite.excessoEmCentavos > 0)
     .sort((a, b) => b.excessoEmCentavos - a.excessoEmCentavos);
 
 const textoDoAviso = ([maior, ...outros]: Estourado[]): string =>

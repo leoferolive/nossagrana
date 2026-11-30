@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthSessionStore } from '../stores/auth-session.store';
 
-import type { ResultadoRefresh } from './api-client';
+import { ApiError, type ResultadoRefresh } from './api-client';
 import { bootstrapSessao, type SessaoRestauravel } from './sessao-bootstrap';
 
 class FakeApiClient implements SessaoRestauravel {
@@ -62,6 +62,17 @@ describe('bootstrapSessao (#117)', () => {
     await bootstrapSessao(new FakeApiClient('indisponivel'), new FakeFamilias([]).listarIds);
 
     expect(estado().status).toBe('indisponivel');
+  });
+
+  it('429 no refresh: indisponível, com a família persistida intacta no storage', async () => {
+    localStorage.setItem('nossagrana.familia-ativa', 'f1');
+    const familias = new FakeFamilias(['outra']);
+
+    await bootstrapSessao(new FakeApiClient('indisponivel'), familias.listarIds);
+
+    expect(estado().status).toBe('indisponivel');
+    expect(familias.chamadas).toBe(0);
+    expect(localStorage.getItem('nossagrana.familia-ativa')).toBe('f1');
   });
 
   it('tentar de novo após indisponível restaura a sessão', async () => {
@@ -140,6 +151,49 @@ describe('bootstrapSessao (#117)', () => {
     );
 
     expect(estado().status).toBe('autenticado');
+    expect(estado().familiaIdAtiva).toBe('f1');
+  });
+
+  it.each([
+    ['429 (limite de requisições)', new ApiError(429, 'x', 7000)],
+    ['503 (servidor indisponível)', new ApiError(503, 'x')],
+    ['500', new ApiError(500, 'x')],
+  ])('I3: %s em /familias/minhas mantém a família ativa', async (_nome, falha) => {
+    localStorage.setItem('nossagrana.familia-ativa', 'f1');
+
+    await bootstrapSessao(new FakeApiClient('ok', 'a'), new FakeFamilias(falha).listarIds);
+
+    expect(estado().status).toBe('autenticado');
+    expect(estado().familiaIdAtiva).toBe('f1');
+    expect(localStorage.getItem('nossagrana.familia-ativa')).toBe('f1');
+  });
+
+  it('I3: só uma resposta 200 sem a família persistida a descarta (lista vazia também)', async () => {
+    localStorage.setItem('nossagrana.familia-ativa', 'f1');
+
+    await bootstrapSessao(new FakeApiClient('ok', 'a'), new FakeFamilias([]).listarIds);
+
+    expect(estado().familiaIdAtiva).toBeNull();
+    expect(localStorage.getItem('nossagrana.familia-ativa')).toBeNull();
+  });
+
+  it('I3: 429 real do ApiClient em /familias/minhas mantém a família ativa', async () => {
+    const { ApiClient } = await import('./api-client');
+    localStorage.setItem('nossagrana.familia-ativa', 'f1');
+    const api = new ApiClient({
+      baseUrl: 'http://x',
+      fetchFn: (async () =>
+        new Response(null, { status: 429, headers: { 'Retry-After': '30' } })) as typeof fetch,
+      getAccessToken: () => estado().accessToken,
+      setAccessToken: (t) => estado().atualizarAccessToken(t),
+      clearSession: () => estado().encerrarSessao(),
+    });
+
+    await bootstrapSessao(new FakeApiClient('ok', 'a'), async () => {
+      await api.request('/api/familias/minhas');
+      return [];
+    });
+
     expect(estado().familiaIdAtiva).toBe('f1');
   });
 

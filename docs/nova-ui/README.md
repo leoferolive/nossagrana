@@ -143,8 +143,6 @@ correção:
 
 Pontos menores da Entrega 4 (PRs #202 e #203), sem correção:
 
-- Com 429 na abertura do app, a família ativa é descartada e o usuário vai para
-  as boas-vindas.
 - Faltam testes para a troca de despesa para receita com dono do lazer e para a
   lista de categorias que chega depois de o painel abrir (a lógica foi revisada).
 - `GET /api/dashboard/graficos` ficou sem uso no Web.
@@ -344,6 +342,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, pontos menores: a busca compartilhada de cadastros (categorias, formas de pagamento, famílias) rejeita após 15 s e libera a chave em voo, então a próxima chamada vai de novo à API. Desvio do plano: o tempo limite é uma corrida no próprio `cadastros-da-familia.ts` (sem mexer nas assinaturas dos serviços), então a requisição pendurada não é abortada, só deixa de segurar as telas.
 - 2026-11-30 — Entrega 4, pontos menores: a marca de hoje leva o fechamento do cartão (anel `info` sobre o verde) e a legenda diz "Hoje fecha o <cartão>" ou "Hoje fecham N cartões"; com o resumo em erro a régua continua com as marcas e as legendas do dia e do fechamento, sem a barra nem a porcentagem, e o nome acessível acompanha ("Hoje é o dia 14 de 30 do mês").
 - 2026-11-30 — Entrega 4, pontos menores: o mês do Extrato mora no endereço: trocar de mês na pílula substitui a entrada do histórico com `?mes=AAAA-MM` (o mês corrente sai do endereço e `?lancar=` é preservado), então o voltar do navegador não percorre os meses.
+- 2026-11-30 — Entrega 4, pontos menores: conferido que a abertura já mantinha a família ativa em 429, 5xx, rede fora e tempo esgotado de `/familias/minhas` (só uma resposta 200 sem a família persistida a descarta) e que o 429 no refresh deixa a família intacta no storage; o item estava defasado, então esta tarefa só acrescentou os testes que travam o comportamento (200 sem a família, 429, 503, 500, 429 real do `ApiClient`, 429 no refresh). Nenhum código de produção mudou.
 
 ## Decisões fechadas
 

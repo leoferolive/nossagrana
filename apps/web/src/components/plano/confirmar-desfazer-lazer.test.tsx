@@ -42,6 +42,13 @@ describe('ConfirmarDesfazerLazer', () => {
     expect(painel).not.toHaveTextContent(/sobra/);
   });
 
+  it('liberação de R$ 0,00 não tem despesa: diz que a liberação é desfeita, sem falar de despesa', () => {
+    montar({ valor: '0.00' });
+    const painel = screen.getByRole('dialog');
+    expect(painel).toHaveTextContent('A liberação de Leo é desfeita.');
+    expect(painel).not.toHaveTextContent(/despesa/);
+  });
+
   it('o botão Desfazer é o perigo (vermelho)', () => {
     montar();
     expect(screen.getByRole('button', { name: 'Desfazer' })).toHaveClass('bg-danger');

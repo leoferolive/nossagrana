@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -217,6 +217,61 @@ describe('Lazer de quem > edição', () => {
     fireEvent.click(chip('Mercado'));
     fireEvent.click(chip('Salvar alterações'));
     expect(onUpdate.mock.calls[0]?.[1]).not.toHaveProperty('lazerDeUsuarioId');
+  });
+});
+
+describe('Lazer de quem > edição com categoria desconhecida no painel', () => {
+  const salvarSoOValor = (categorias: Parameters<typeof poremCategorias>[0], extra = {}) => {
+    poremCategorias(categorias);
+    poremMetodos([NUBANK, metodo('m2', 'Pix', 'pix')]);
+    const onUpdate = vi.fn();
+    abrir({
+      onUpdate,
+      transacaoParaEditar: {
+        ...NO_LAZER,
+        lazerDeUsuarioId: 'u-ana',
+        lazerDaFamilia: false,
+        ...extra,
+      },
+    });
+    digitarValor('90');
+    fireEvent.click(chip('Salvar alterações'));
+    return onUpdate.mock.calls[0]?.[1];
+  };
+
+  it('lista de categorias vazia (falha ou carregando): o PATCH não leva campo de lazer', () => {
+    const corpo = salvarSoOValor([]);
+    expect(corpo).not.toHaveProperty('lazerDeUsuarioId');
+    expect(corpo).not.toHaveProperty('lazerDaFamilia');
+  });
+
+  it('categoria de lazer inativa (fora da lista): o PATCH não leva campo de lazer', () => {
+    const corpo = salvarSoOValor([MERCADO]);
+    expect(corpo).not.toHaveProperty('lazerDeUsuarioId');
+    expect(corpo).not.toHaveProperty('lazerDaFamilia');
+  });
+
+  it('despesa da família com a lista vazia também preserva o gravado', () => {
+    const corpo = salvarSoOValor([], { lazerDeUsuarioId: null, lazerDaFamilia: true });
+    expect(corpo).not.toHaveProperty('lazerDaFamilia');
+  });
+
+  it('trocar de Lazer para uma categoria conhecida que não é lazer limpa o dono', () => {
+    const corpo = salvarSoOValor([LAZER, MERCADO]);
+    expect(corpo).not.toHaveProperty('lazerDeUsuarioId');
+    poremCategorias([LAZER, MERCADO]);
+    cleanup();
+    const onUpdate = vi.fn();
+    abrir({
+      onUpdate,
+      transacaoParaEditar: { ...NO_LAZER, lazerDeUsuarioId: 'u-ana', lazerDaFamilia: false },
+    });
+    fireEvent.click(chip('Mercado'));
+    fireEvent.click(chip('Salvar alterações'));
+    expect(onUpdate.mock.calls[0]?.[1]).toMatchObject({
+      lazerDeUsuarioId: null,
+      lazerDaFamilia: false,
+    });
   });
 });
 

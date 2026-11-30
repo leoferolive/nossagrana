@@ -31,18 +31,28 @@ interface EntradaDaEdicao {
   mexido: boolean;
   /** O lançamento tem um dono ou "da família" gravado. */
   haviaDono: boolean;
+  /**
+   * A pessoa trocou o tipo ou a categoria em relação ao gravado e a categoria nova é conhecida (está
+   * na lista do painel). Categoria desconhecida (lista que não carregou, categoria inativa) nunca
+   * limpa o dono: não dá para saber que ela não é de lazer.
+   */
+  trocouParaCategoriaConhecida: boolean;
 }
 
 /**
  * Edição: o dono só vai se a pessoa o mudou (mandar o id de quem registrou criaria um dono novo,
- * e se ele saiu da família a API responde 422); sair da categoria de lazer limpa o dono gravado.
+ * e se ele saiu da família a API responde 422); trocar para uma categoria conhecida que não é de
+ * lazer limpa o dono gravado.
  */
 export const lazerNaEdicao = ({
   ehLazer,
   dono,
   mexido,
   haviaDono,
+  trocouParaCategoriaConhecida,
 }: EntradaDaEdicao): CamposDeLazer => {
-  if (!ehLazer) return haviaDono ? { lazerDeUsuarioId: null, lazerDaFamilia: false } : {};
-  return mexido && dono ? doDono(dono) : {};
+  if (ehLazer) return mexido && dono ? doDono(dono) : {};
+  return haviaDono && trocouParaCategoriaConhecida
+    ? { lazerDeUsuarioId: null, lazerDaFamilia: false }
+    : {};
 };

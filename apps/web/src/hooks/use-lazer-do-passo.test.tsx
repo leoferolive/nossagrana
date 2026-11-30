@@ -122,6 +122,18 @@ describe('useLazerDoPasso > desfazer e direito', () => {
     expect(result.current.erro).toBe('Só quem administra a família pode editar o direito.');
   });
 
+  it('409 (mês virou, categoria de Lazer ausente ou disputa): mensagem acionável e o plano recarrega', async () => {
+    vi.mocked(planoMesService.liberarLazer).mockRejectedValue(new ApiError(409, 'x'));
+    const { result } = montar();
+    await act(async () => {
+      await result.current.liberar(['u1'], 'ok');
+    });
+    expect(result.current.erro).toMatch(/mês corrente/);
+    expect(result.current.erro).toMatch(/categoria de Lazer/);
+    expect(result.current.erro).toMatch(/Atualizamos o plano/);
+    expect(useTransacaoStore.getState().versao).toBe(1);
+  });
+
   it('limparErro tira o erro', async () => {
     vi.mocked(planoMesService.desfazerLazer).mockRejectedValue(new Error('x'));
     const { result } = montar();

@@ -1,4 +1,5 @@
 import { formatBRL } from '@/utils/formatting';
+import { decimalParaCentavos } from '@/utils/valor-monetario';
 
 import { BotoesDoPainel, PainelDeBaixo } from './painel-de-baixo';
 
@@ -34,9 +35,15 @@ export const ConfirmarDesfazerLazer = ({
     devolverFocoPara={devolverFocoPara}
   >
     <p className="mt-2 text-[15px] text-text-muted">
-      A despesa de lazer de {nome}, de{' '}
-      <span className="font-semibold tabular-nums text-text">{formatBRL(valor)}</span>, é apagada do
-      mês.
+      {decimalParaCentavos(valor) === 0 ? (
+        `A liberação de ${nome} é desfeita.`
+      ) : (
+        <>
+          A despesa de lazer de {nome}, de{' '}
+          <span className="font-semibold tabular-nums text-text">{formatBRL(valor)}</span>, é
+          apagada do mês.
+        </>
+      )}
     </p>
     {erro && (
       <p role="alert" className="mt-3 text-sm font-semibold text-danger">

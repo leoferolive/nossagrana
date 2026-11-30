@@ -12,10 +12,19 @@ interface Opcoes {
 }
 
 const FALHA_PADRAO = 'Não foi possível concluir. Tente de novo.';
+const FALHA_DE_CONFLITO =
+  'Só o mês corrente libera o lazer, a família precisa ter uma categoria de Lazer ativa e outra liberação pode estar em andamento. Atualizamos o plano; confira e tente de novo.';
 const FALHA_DE_PERMISSAO = 'Só quem administra a família pode editar o direito.';
 
-const mensagemDeFalha = (erro: unknown, aoNegar: string): string =>
-  erro instanceof ApiError && erro.status === 403 ? aoNegar : FALHA_PADRAO;
+/**
+ * A API distingue os 409 por código (`MES_FECHADO_PARA_LAZER`, `CATEGORIA_LAZER_AUSENTE`, disputa
+ * de lock), mas o `ApiError` guarda só o status: a mensagem cobre as causas e o plano recarrega.
+ */
+const mensagemDeFalha = (erro: unknown, aoNegar: string): string => {
+  if (!(erro instanceof ApiError)) return FALHA_PADRAO;
+  if (erro.status === 403) return aoNegar;
+  return erro.status === 409 ? FALHA_DE_CONFLITO : FALHA_PADRAO;
+};
 
 /**
  * As escritas do passo 4: liberar (e refazer, que é liberar a mesma pessoa de novo), desfazer e
@@ -45,6 +54,10 @@ export const useLazerDoPasso = ({ familiaId, mes }: Opcoes) => {
       return true;
     } catch (falha) {
       setErro(mensagemDeFalha(falha, aoNegar));
+      // Conflito: o plano mudou (ou o mês virou) por baixo da tela; recarrega para mostrar o real.
+      if (falha instanceof ApiError && falha.status === 409) {
+        useTransacaoStore.getState().sinalizarMudanca();
+      }
       return false;
     } finally {
       travado.current = false;

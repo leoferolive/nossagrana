@@ -66,7 +66,9 @@ interface DonoDoLazer {
 
 interface EntradaDoLazer {
   tipo: 'receita' | 'despesa';
+  /** `undefined` quando a categoria não está na lista do painel (não carregou ou está inativa). */
   categoriaPapel: 'lazer' | null | undefined;
+  categoriaId: string;
   escolhido: string | null;
   edicao: TransacaoParaEditar | null | undefined;
   usuarioId: string | null;
@@ -80,6 +82,7 @@ interface EntradaDoLazer {
 const donoDoLazer = ({
   tipo,
   categoriaPapel,
+  categoriaId,
   escolhido,
   edicao,
   usuarioId,
@@ -92,6 +95,9 @@ const donoDoLazer = ({
         dono,
         mexido: escolhido !== null,
         haviaDono: edicao.lazerDeUsuarioId !== null || edicao.lazerDaFamilia,
+        trocouParaCategoriaConhecida:
+          categoriaPapel !== undefined &&
+          (tipo !== edicao.tipo || categoriaId !== edicao.categoriaId),
       })
     : lazerNaCriacao(visivel, dono);
   return { visivel, dono, campos };
@@ -153,6 +159,7 @@ export const useDadosDoPainel = ({
   const lazer = donoDoLazer({
     tipo: campos.tipo,
     categoriaPapel: categorias.find((c) => c.id === categoriaIdValido)?.papel,
+    categoriaId: categoriaIdValido,
     escolhido: campos.lazerDono,
     edicao: transacaoParaEditar,
     usuarioId,

@@ -214,12 +214,6 @@ describe('DashboardService', () => {
     expect(url).toContain('mesReferencia=2026-03');
   });
 
-  it('getDashboardGraficos chama /api/dashboard/graficos', async () => {
-    vi.mocked(apiClient.request).mockResolvedValueOnce({});
-    await service.getDashboardGraficos('fid');
-    expect(apiClient.request).toHaveBeenCalledWith('/api/dashboard/graficos', expect.anything());
-  });
-
   it('getDashboardOrcamento chama /api/dashboard/orcamento', async () => {
     vi.mocked(apiClient.request).mockResolvedValueOnce({});
     await service.getDashboardOrcamento('fid');

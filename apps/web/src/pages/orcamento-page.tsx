@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 
 import { Target } from 'lucide-react';
 
@@ -6,7 +7,13 @@ import { CabecalhoDetalhe } from '../components/cabecalho-detalhe';
 import { ErrorBanner } from '../components/error-banner';
 import { CAMINHOS } from '../routes/caminhos';
 import { coreFinanceiroService, categoriaService } from '../services/core-financeiro.service';
-import { formatMesCurto, getCurrentMonth } from '../utils/date';
+import {
+  formatMesCurto,
+  formatMesLabel,
+  getCurrentMonth,
+  mesDoEnderecoAteOCorrente,
+  nomeDoMes,
+} from '../utils/date';
 import { formatBRL } from '../utils/formatting';
 import { CAMPO_CLASSES } from '../components/ui/campo-classes';
 import { IconAdicionar } from '../components/icons';
@@ -40,6 +47,11 @@ const statusTextColor: Record<string, string> = {
 };
 
 export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
+  // O mês vem do endereço (o aviso do Início de um mês passado leva `?mes=`); ausente, inválido ou futuro vale o corrente.
+  const [params] = useSearchParams();
+  const mes = mesDoEnderecoAteOCorrente(params.get('mes'));
+  // Gravar vigora a partir do mês corrente: vendo outro mês, a tela só informa.
+  const somenteLeitura = mes !== getCurrentMonth();
   const [orcamentos, setOrcamentos] = useState<OrcamentoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -56,7 +68,7 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
     setLoading(true);
     setErro(null);
     try {
-      const result = await coreFinanceiroService.getOrcamentos(familiaId);
+      const result = await coreFinanceiroService.getOrcamentos(familiaId, mes);
       const items = result.orcamentos as OrcamentoItem[];
       setOrcamentos(items);
       await loadCategoriasDisponiveis(items.map((o) => o.categoriaId));
@@ -82,7 +94,7 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
   useEffect(() => {
     void loadOrcamentos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familiaId]);
+  }, [familiaId, mes]);
 
   const handleOpenAddForm = () => {
     setShowAddForm(true);
@@ -139,13 +151,26 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
         titulo="Limites por categoria"
         origem={CAMINHOS.planejar}
         subtitulo={
-          orcamentos.length > 0 && orcamentos[0].vigenciaInicio
-            ? `Vigente desde ${formatMesCurto(orcamentos[0].vigenciaInicio)}`
-            : undefined
+          mes !== getCurrentMonth()
+            ? `Limites de ${formatMesLabel(mes)}`
+            : orcamentos.length > 0 && orcamentos[0].vigenciaInicio
+              ? `Vigente desde ${formatMesCurto(orcamentos[0].vigenciaInicio)}`
+              : undefined
         }
       />
 
       <ErrorBanner error={erro} />
+      {somenteLeitura && (
+        <p className="mx-4 mt-3 flex flex-wrap items-center gap-x-2 text-sm text-text-muted">
+          <span>{`Limites de ${nomeDoMes(mes)}, só leitura. Para mudar, volte ao mês atual.`}</span>
+          <Link
+            to={CAMINHOS.limites}
+            className="inline-flex min-h-11 items-center font-extrabold text-success underline"
+          >
+            Ir para o mês atual
+          </Link>
+        </p>
+      )}
       <div className="flex flex-1 flex-col gap-4 p-4">
         {/* Formulário de adicionar categoria */}
         {showAddForm && (
@@ -218,17 +243,19 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
                 dentro do planejado.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleOpenAddForm}
-              className="rounded-lg bg-success px-6 py-2.5 text-sm font-semibold text-white hover:bg-success-strong"
-            >
-              Configurar Orçamento
-            </button>
+            {!somenteLeitura && (
+              <button
+                type="button"
+                onClick={handleOpenAddForm}
+                className="rounded-lg bg-success px-6 py-2.5 text-sm font-semibold text-white hover:bg-success-strong"
+              >
+                Configurar Orçamento
+              </button>
+            )}
           </div>
         ) : orcamentos.length === 0 ? null : (
           <>
-            {!showAddForm && (
+            {!showAddForm && !somenteLeitura && (
               <button
                 type="button"
                 onClick={handleOpenAddForm}
@@ -260,7 +287,7 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
                     />
                   </div>
 
-                  {editingId === item.categoriaId ? (
+                  {somenteLeitura ? null : editingId === item.categoriaId ? (
                     <div className="flex items-center gap-2">
                       <label htmlFor={`limite-${item.categoriaId}`} className="sr-only">
                         Novo limite
@@ -370,7 +397,7 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
                             </div>
                           </td>
                           <td className="px-4 py-3.5">
-                            {editingId === item.categoriaId ? (
+                            {somenteLeitura ? null : editingId === item.categoriaId ? (
                               <div className="flex items-center gap-2">
                                 <label
                                   htmlFor={`limite-desktop-${item.categoriaId}`}

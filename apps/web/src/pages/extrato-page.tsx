@@ -1,20 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { CabecalhoAba } from '../components/cabecalho-aba';
 import { ErrorBanner } from '../components/error-banner';
 import { CabecalhoDoDia } from '../components/extrato/cabecalho-do-dia';
 import { FiltrosDoExtrato, type FiltroTipo } from '../components/extrato/filtros-do-extrato';
-import { ExtratoContexto, type DadosDoExtrato } from '../components/extrato/extrato-contexto';
+import { ExtratoContexto } from '../components/extrato/extrato-contexto';
 import { LinhaDeLancamento } from '../components/extrato/linha-de-lancamento';
 import { ResumoDoPeriodo } from '../components/extrato/resumo-do-periodo';
-import { metodoPagamentoService, categoriaService } from '@/services/core-financeiro.service';
-import { useMembrosDaFamilia } from '@/hooks/use-membros-da-familia';
+import { useDadosDoExtratoDaTela } from '@/hooks/use-dados-do-extrato';
 import { useTransacoesDoMes } from '@/hooks/use-transacoes-do-mes';
-import { useCategoriaStore } from '@/stores/categoria.store';
-import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
 import { useTransacaoStore } from '@/stores/transacao.store';
-import { getCurrentMonth, getTodayLocalISO } from '@/utils/date';
-import { rotuloDoLazer } from '@/utils/lazer-no-extrato';
+import { getTodayLocalISO, mesDoEnderecoAteOCorrente } from '@/utils/date';
 import { agruparPorDia, montarCsv, nomeDoMes, resumoDoPeriodo, rotuloDoDia } from '@/utils/extrato';
 
 type Transacao = ReturnType<typeof useTransacaoStore.getState>['transacoes'][number];
@@ -24,8 +21,6 @@ interface ExtratoPageProps {
   onNovaTransacao: () => void;
   onEditarTransacao: (transacao: Transacao) => void;
 }
-
-const SEM_CATEGORIA = 'Sem categoria';
 
 const baixarCsv = (conteudo: string, nomeDoArquivo: string) => {
   const blob = new Blob([`\uFEFF${conteudo}`], { type: 'text/csv;charset=utf-8;' });
@@ -40,37 +35,6 @@ const baixarCsv = (conteudo: string, nomeDoArquivo: string) => {
 const Mensagem = ({ children }: { children: string }) => (
   <p className="px-5 py-8 text-center text-sm text-text-muted">{children}</p>
 );
-
-/** Carrega categorias e formas de pagamento da família se as stores ainda estão vazias. */
-const useCadastros = (familiaId: string, onErro: (mensagem: string) => void) => {
-  const { metodos } = useMetodoPagamentoStore();
-  const { categorias } = useCategoriaStore();
-
-  useEffect(() => {
-    if (!familiaId) return;
-    if (metodos.length === 0) {
-      metodoPagamentoService
-        .listar(familiaId)
-        .then((res) => useMetodoPagamentoStore.getState().setMetodos(res.metodosPagamento))
-        .catch(() => onErro('Erro ao carregar métodos de pagamento'));
-    }
-    if (categorias.length === 0) {
-      categoriaService
-        .listar(familiaId)
-        .then((res) => useCategoriaStore.getState().setCategorias(res.categorias))
-        .catch(() => onErro('Erro ao carregar categorias'));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familiaId]);
-
-  const metodosMap = useMemo(() => new Map(metodos.map((m) => [m.id, m.nome])), [metodos]);
-  const categoriasMap = useMemo(() => new Map(categorias.map((c) => [c.id, c.nome])), [categorias]);
-  const categoriasDeLazer = useMemo(
-    () => new Set(categorias.filter((c) => c.papel === 'lazer').map((c) => c.id)),
-    [categorias],
-  );
-  return { metodosMap, categoriasMap, categoriasDeLazer };
-};
 
 const filtrar = (transacoes: Transacao[], tipo: FiltroTipo, busca: string): Transacao[] =>
   transacoes.filter((t) => {
@@ -89,30 +53,6 @@ const textoDaListaVazia = (
   return tipo === 'receita' ? 'Nenhuma entrada neste mês' : 'Nenhuma saída neste mês';
 };
 
-/** Nomes de categoria, forma de pagamento e dono do lazer, mais a ação de abrir, para as linhas do Extrato. */
-const useDadosDoExtratoDaTela = (
-  familiaId: string,
-  onAbrir: DadosDoExtrato['onAbrir'],
-  onErro: (mensagem: string) => void,
-) => {
-  const { metodosMap, categoriasMap, categoriasDeLazer } = useCadastros(familiaId, onErro);
-  const { membros } = useMembrosDaFamilia(familiaId);
-  const nomesDosMembros = useMemo(
-    () => new Map(membros.map((m) => [m.usuarioId, m.nome])),
-    [membros],
-  );
-  const dados = useMemo<DadosDoExtrato>(
-    () => ({
-      nomeDaCategoria: (id) => (id ? categoriasMap.get(id) : undefined) ?? SEM_CATEGORIA,
-      nomeDoMetodo: (id) => (id ? metodosMap.get(id) : undefined) ?? null,
-      rotuloDoLazer: (t) => rotuloDoLazer(t, categoriasDeLazer.has(t.categoriaId), nomesDosMembros),
-      onAbrir,
-    }),
-    [categoriasMap, metodosMap, categoriasDeLazer, nomesDosMembros, onAbrir],
-  );
-  return { dados, categoriasMap, metodosMap };
-};
-
 export const ExtratoPage = ({
   familiaId,
   onNovaTransacao: _onNovaTransacao,
@@ -120,7 +60,10 @@ export const ExtratoPage = ({
 }: ExtratoPageProps) => {
   const { transacoes, carregando } = useTransacaoStore();
   const [erro, setErro] = useState<string | null>(null);
-  const [mesReferencia, setMesReferencia] = useState(getCurrentMonth);
+  const [params] = useSearchParams();
+  const [mesReferencia, setMesReferencia] = useState(() =>
+    mesDoEnderecoAteOCorrente(params.get('mes')),
+  );
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>('todos');
   // `null` com a busca fechada. Mora aqui (e não no filtro) para sobreviver a trocar de mês.
   const [busca, setBusca] = useState<string | null>(null);

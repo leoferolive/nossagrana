@@ -26,6 +26,10 @@
   --color-danger-soft: 247 225 222;
   --color-warning-soft: 246 236 205;
   --color-warning-fill: 201 138 0;
+  /* Régua do mês (README, "Régua do mês"): trilho da barra e marcas dos dias. */
+  --color-regua-trilho: 224 229 221;
+  --color-regua-passado: 147 160 151;
+  --color-regua-futuro: 213 219 210;
   /* Ícone de categoria: fundo claro e tinta escura da mesma família (README, "Ícone de categoria"). */
   --color-cat-alimentacao-bg: 246 236 205;
   --color-cat-alimentacao-ink: 138 90 0;

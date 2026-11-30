@@ -60,9 +60,9 @@ test.describe('Autenticação', () => {
     // Com uma família, o login termina no Início, que mostra o resumo financeiro do mês.
     await esperarTela(page, 'Início');
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByText('Saldo', { exact: true })).toBeVisible();
-    await expect(page.getByText('Receitas', { exact: true })).toBeVisible();
-    await expect(page.getByText('Despesas', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Saldo de /)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Plano de / })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Últimos lançamentos' })).toBeVisible();
   });
 
   // ── 3. Login com credenciais inválidas ─────────────────────────────────────

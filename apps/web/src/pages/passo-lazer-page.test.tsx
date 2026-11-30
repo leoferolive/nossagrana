@@ -74,7 +74,7 @@ beforeEach(() => {
   vi.mocked(metodoPagamentoService.listar).mockResolvedValue({
     metodosPagamento: [cartao('c-nubank', 'Nubank', 25, 5)],
   });
-  useAuthSessionStore.setState({ accessToken: TOKEN_DO_LEO });
+  useAuthSessionStore.setState({ accessToken: TOKEN_DO_LEO, familiaIdAtiva: 'f1' });
   useMembrosStore.getState().reset();
   useMetodoPagamentoStore.setState({ metodos: [], carregando: false, erro: null });
   useTransacaoStore.setState({ versao: 0 });

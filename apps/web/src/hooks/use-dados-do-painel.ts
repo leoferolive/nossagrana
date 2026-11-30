@@ -10,6 +10,7 @@ import {
 } from '@/stores/categoria.store';
 import { useAuthSessionStore } from '@/stores/auth-session.store';
 import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
+import { aindaEhAFamiliaAtiva } from '@/utils/familia-ativa';
 import {
   donoGravado,
   lazerNaCriacao,
@@ -41,13 +42,17 @@ const useReferenciasDaFamilia = (familiaId: string) => {
     if (categorias.length === 0) {
       categoriaService
         .listar(familiaId)
-        .then((res) => setCategorias(res.categorias))
+        .then((res) => {
+          if (aindaEhAFamiliaAtiva(familiaId)) setCategorias(res.categorias);
+        })
         .catch(() => {});
     }
     if (metodos.length === 0) {
       metodoPagamentoService
         .listar(familiaId)
-        .then((res) => setMetodos(res.metodosPagamento))
+        .then((res) => {
+          if (aindaEhAFamiliaAtiva(familiaId)) setMetodos(res.metodosPagamento);
+        })
         .catch(() => {});
     }
   }, [familiaId, categorias.length, metodos.length, setCategorias, setMetodos]);

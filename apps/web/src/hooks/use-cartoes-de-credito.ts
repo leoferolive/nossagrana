@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import type { CartaoDoLazer } from '@/components/plano/textos-do-lazer';
 import { metodoPagamentoService } from '@/services/core-financeiro.service';
 import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
+import { aindaEhAFamiliaAtiva } from '@/utils/familia-ativa';
 
 /**
  * Os cartões de crédito ativos da família, com fechamento e vencimento. Carrega as formas de
@@ -17,7 +18,9 @@ export const useCartoesDeCredito = (familiaId: string): CartaoDoLazer[] => {
     if (!familiaId || metodos.length > 0) return;
     metodoPagamentoService
       .listar(familiaId)
-      .then((resposta) => setMetodos(resposta.metodosPagamento))
+      .then((resposta) => {
+        if (aindaEhAFamiliaAtiva(familiaId)) setMetodos(resposta.metodosPagamento);
+      })
       .catch(() => {});
   }, [familiaId, metodos.length, setMetodos]);
 

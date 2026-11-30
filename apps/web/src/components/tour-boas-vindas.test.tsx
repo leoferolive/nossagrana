@@ -32,7 +32,9 @@ describe('TourBoasVindas', () => {
     avancar();
     expect(screen.getByRole('heading', { name: 'Planejar' })).toBeInTheDocument();
     expect(
-      screen.getByText('Contas do mês, limites por categoria, faturas e cofrinhos ficam aqui.'),
+      screen.getByText(
+        'O plano do mês em quatro passos, os limites por categoria e as faturas ficam aqui.',
+      ),
     ).toBeInTheDocument();
     avancar();
     expect(screen.getByRole('heading', { name: 'Mais' })).toBeInTheDocument();

@@ -30,7 +30,7 @@ describe('limparDadosDaFamilia', () => {
     useCofrinhoStore.setState({ cofrinhos: [{ id: 'k' } as never] });
     useDashboardStore.setState({ orcamento: [{ id: 'o' } as never], error: 'x' });
     useMetodoPagamentoStore.setState({ metodos: [{ id: 'm' } as never] });
-    useTemplateTransacaoStore.setState({ templates: [{ id: 't' } as never], valores: { t: '1' } });
+    useTemplateTransacaoStore.setState({ templates: [{ id: 't' } as never] });
     useTransacaoStore.setState({
       transacoes: [{ id: 'x' } as never],
       filtros: { tipo: 'despesa' },
@@ -44,7 +44,6 @@ describe('limparDadosDaFamilia', () => {
     expect(useDashboardStore.getState().error).toBeNull();
     expect(useMetodoPagamentoStore.getState().metodos).toEqual([]);
     expect(useTemplateTransacaoStore.getState().templates).toEqual([]);
-    expect(useTemplateTransacaoStore.getState().valores).toEqual({});
     expect(useTransacaoStore.getState().transacoes).toEqual([]);
     expect(useTransacaoStore.getState().filtros).toEqual({});
   });

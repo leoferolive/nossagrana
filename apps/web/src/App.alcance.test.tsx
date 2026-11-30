@@ -32,7 +32,6 @@ describe('App > alcance pela barra do celular', () => {
   });
 
   const DESTINOS_DE_PLANEJAR: Array<[string, RegExp]> = [
-    ['Contas do mês', /^\/planejar\/contas$/],
     ['Limites por categoria', /^\/planejar\/limites$/],
     ['Cofrinhos', /^\/planejar\/cofrinhos$/],
   ];
@@ -41,8 +40,30 @@ describe('App > alcance pela barra do celular', () => {
     renderApp('/');
     fireEvent.click(await barraInferior().findByRole('link', { name: 'Planejar' }));
     const main = await waitFor(() => screen.getByRole('main'));
-    fireEvent.click(await within(main).findByRole('link', { name: new RegExp(item, 'i') }));
+    fireEvent.click(await within(main).findByRole('link', { name: new RegExp(`^${item}`, 'i') }));
     await waitFor(() => expect(screen.getByTestId('sonda-local')).toHaveTextContent(endereco));
+  });
+
+  it('Planejar › Contas fixas em dois toques (o botão leva ao passo em andamento)', async () => {
+    renderApp('/');
+    fireEvent.click(await barraInferior().findByRole('link', { name: 'Planejar' }));
+    const main = await waitFor(() => screen.getByRole('main'));
+    fireEvent.click(await within(main).findByRole('link', { name: 'Continuar nas contas fixas' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('sonda-local')).toHaveTextContent(
+        /^\/planejar\/passo\/contas-fixas\?mes=\d{4}-\d{2}$/,
+      ),
+    );
+  });
+
+  it('Planejar › Receitas: a linha do plano abre o passo 1', async () => {
+    renderApp('/');
+    fireEvent.click(await barraInferior().findByRole('link', { name: 'Planejar' }));
+    const plano = await screen.findByRole('region', { name: 'Plano do mês' });
+    fireEvent.click(await within(plano).findByRole('link', { name: /receitas/i }));
+    await waitFor(() =>
+      expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar\/passo\/receitas/),
+    );
   });
 
   it.each([

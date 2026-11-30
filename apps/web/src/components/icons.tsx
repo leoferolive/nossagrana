@@ -13,6 +13,7 @@ export {
   ChevronRight as IconChevron,
   ChevronRight as IconProximoMes,
   X as IconFechar,
+  Check as IconConfirmar,
 
   // Ações
   Plus as IconAdicionar,

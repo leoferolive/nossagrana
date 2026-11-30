@@ -7,6 +7,7 @@ export const CAMINHOS = {
   inicio: '/',
   extrato: '/extrato',
   planejar: '/planejar',
+  /** Endereço antigo de "Contas do mês": hoje redireciona para o passo 2 do plano. */
   contas: '/planejar/contas',
   limites: '/planejar/limites',
   cofrinhos: '/planejar/cofrinhos',
@@ -30,7 +31,6 @@ const CAMINHO_POR_TELA: Record<string, string> = {
   dashboard: CAMINHOS.inicio,
   extrato: CAMINHOS.extrato,
   planejar: CAMINHOS.planejar,
-  lancamentos: CAMINHOS.contas,
   orcamento: CAMINHOS.limites,
   cofrinhos: CAMINHOS.cofrinhos,
   mais: CAMINHOS.mais,
@@ -53,6 +53,20 @@ const PREFIXO_FATURA = `${CAMINHOS.planejar}/fatura/`;
 export const caminhoDoCofrinho = (cofrinhoId: string): string =>
   `${PREFIXO_COFRINHO}${encodeURIComponent(cofrinhoId)}`;
 
+/** Os passos do plano com tela própria (1 a 3); o passo 4 (lazer) é de outra entrega. */
+export type ChaveDoPasso = 'receitas' | 'contas-fixas' | 'cofrinhos';
+
+const PREFIXO_PASSO = `${CAMINHOS.planejar}/passo/`;
+
+/** Tela de um passo do plano no mês dado (AAAA-MM); sem o mês, a tela usa o mês corrente. */
+export const caminhoDoPasso = (passo: ChaveDoPasso, mes?: string): string =>
+  mes === undefined
+    ? `${PREFIXO_PASSO}${passo}`
+    : `${PREFIXO_PASSO}${passo}?mes=${encodeURIComponent(mes)}`;
+
+/** Telas de fluxo (os passos do plano) não têm a barra inferior: o rodapé delas é a ação. */
+export const ehTelaDeFluxo = (pathname: string): boolean => pathname.startsWith(PREFIXO_PASSO);
+
 export const caminhoDaFatura = (metodoId: string, mes: string): string =>
   `${PREFIXO_FATURA}${encodeURIComponent(metodoId)}?mes=${encodeURIComponent(mes)}`;
 
@@ -63,6 +77,7 @@ export const caminhoDaTela = (tela: string): string => CAMINHO_POR_TELA[tela] ??
 export const telaDoCaminho = (pathname: string): string => {
   if (pathname.startsWith(PREFIXO_COFRINHO)) return 'cofrinho-detalhe';
   if (pathname.startsWith(PREFIXO_FATURA)) return 'fatura';
+  if (ehTelaDeFluxo(pathname)) return 'passo-do-plano';
   return TELA_POR_CAMINHO[pathname] ?? 'dashboard';
 };
 

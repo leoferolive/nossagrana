@@ -102,7 +102,8 @@ describe('altura do shell', () => {
 
   it('o AppShell ocupa a altura visível e só o <main> rola', () => {
     expect(appShell).toMatch(/className="flex h-dvh overflow-hidden/);
-    expect(appShell).toMatch(/<main className="[^"]*overflow-y-auto/);
+    // `className` aceita literal ou expressão: nas telas de fluxo o <main> troca o padding da barra.
+    expect(appShell).toMatch(/<main\s+className=\{?[`"'][^>]*overflow-y-auto/);
   });
 
   it('telas fora do shell usam a altura visível (dvh), não a do layout (vh)', () => {

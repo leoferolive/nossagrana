@@ -14,7 +14,9 @@ const TELAS_POR_ENDERECO: Array<[string, RegExp]> = [
   ['/', /^início$/i],
   ['/extrato', /^extrato$/i],
   ['/planejar', /^planejar$/i],
-  ['/planejar/contas', /^contas do mês$/i],
+  ['/planejar/passo/receitas', /^receitas$/i],
+  ['/planejar/passo/contas-fixas', /^contas fixas$/i],
+  ['/planejar/passo/cofrinhos', /^cofrinhos$/i],
   ['/planejar/limites', /^limites por categoria$/i],
   ['/planejar/cofrinhos', /^cofrinhos$/i],
   ['/mais', /^mais$/i],
@@ -68,6 +70,31 @@ describe('App > rotas > a tela vem do endereço', () => {
 
     expect(await waitFor(() => tituloNoConteudo(/^planejar$/i))).toBeInTheDocument();
     expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar$/);
+  });
+
+  it('o endereço antigo /planejar/contas chega ao passo 2 sem sair do app', async () => {
+    renderApp('/planejar/contas');
+
+    expect(await waitFor(() => tituloNoConteudo(/^contas fixas$/i))).toBeInTheDocument();
+    expect(screen.getByTestId('sonda-local')).toHaveTextContent(
+      /^\/planejar\/passo\/contas-fixas$/,
+    );
+  });
+
+  it('passo desconhecido volta ao Planejar', async () => {
+    renderApp('/planejar/passo/lazer');
+
+    expect(await waitFor(() => tituloNoConteudo(/^planejar$/i))).toBeInTheDocument();
+    expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar$/);
+  });
+
+  it('a tela de passo não tem a barra inferior', async () => {
+    renderApp('/planejar/passo/receitas');
+
+    await waitFor(() => tituloNoConteudo(/^receitas$/i));
+    expect(
+      screen.queryByRole('navigation', { name: 'Navegação principal' }),
+    ).not.toBeInTheDocument();
   });
 });
 

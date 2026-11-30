@@ -26,15 +26,17 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 
 ## Checkpoint
 
-**Estado em 2026-11-17:** Entregas 1, 2 e 3 concluídas e em dev (`v1.0.63`).
-Entrega 1: #183 (correções) e #186 (base visual). Entrega 2: #188 (rotas com
-URL), #189 (barra de cinco, Mais, Planejar, cabeçalhos e tour) e #190 (testes
-E2E). Entrega 3: #191 (correções), #192 (Extrato) e #193 (Lançar). O Início
-ainda é o antigo. O desenho da Entrega 4 está aprovado e o plano do primeiro PR dela está escrito.
-**Próximo passo:** executar o
-[plano do PR 1 da Entrega 4 (backend do plano do mês)](../superpowers/plans/2026-11-29-nova-ui-entrega-4-pr1-backend.md)
-na branch `feat/nova-ui-e4-backend`. Depois, os PRs do Planejar, do passo 4 e do
-Início, cada um com plano próprio.
+**Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 em andamento:
+backend do plano do mês (#198) em dev; o PR do Planejar com os passos 1 a 3 está
+pronto. **Próximo passo:** o PR do passo 4 (Lazer de cada um) com "Lazer de
+quem" no Lançar; depois, o Início.
+
+Decisões pendentes com o usuário:
+
+- Hoje qualquer membro da família pode liberar e desfazer o lazer de todos; só o
+  direito é restrito a admin.
+- O cabeçalho de passo pinta cada segmento pelo estado do passo; o passo aberto
+  não se destaca quando já está pronto.
 
 Cada PR segue este fluxo: um subagente desenvolve, outro testa
 e valida, outro revisa e abre o PR; com o review do Codex sem pendências e o CI
@@ -114,8 +116,8 @@ Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passo
 - [x] 2026-11-29 — Desenho da Entrega 4 aprovado pelo usuário
 - [x] 2026-11-29 — Backend: direito de lazer por membro
 - [x] 2026-11-29 — Backend: de quem é cada gasto de lazer
-- [ ] Planejar com os quatro passos e a sobra do plano
-- [ ] Passos 1 a 3 sobre os modelos de lançamento existentes
+- [x] 2026-11-29 — Planejar com os quatro passos e a sobra do plano
+- [x] 2026-11-29 — Passos 1 a 3 sobre os modelos de lançamento existentes
 - [ ] Passo 4: lazer de cada um
 - [ ] Início: saldo, régua do mês, plano, aviso e últimos lançamentos
 - [ ] Lançar: "Lazer de quem" e aviso do mês em que desconta
@@ -163,9 +165,11 @@ Pontos menores que ficaram do PR 2 da Entrega 2 (validação no navegador):
 - O seletor de família (`/familias`) não tem botão de voltar.
 - No desktop em 1280×800, Perfil e Ajuda ficam abaixo da dobra do menu lateral.
 - No Extrato, "Exportar CSV" ocupa uma linha própria.
-- Em Planejar, "Contas do mês" mostra só a quantidade de modelos: o app não
-  registra qual modelo já foi lançado no mês. A linha da fatura mostra os dias
-  de fechamento e vencimento cadastrados, sem calcular a data.
+- Em Planejar, "Contas do mês" mostrava só a quantidade de modelos: o app não
+  registrava qual modelo já foi lançado no mês (resolvido na Entrega 4: o plano
+  do mês mostra o que já foi lançado e a tela foi substituída pelos passos). A
+  linha da fatura mostra os dias de fechamento e vencimento cadastrados, sem
+  calcular a data.
 
 Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 
@@ -290,6 +294,16 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-29 — Entrega 4, PR 1 (Backend), revisão: a 0018 compara tudo como texto (sem cast de `mes_referencia` que pudesse derrubar a subida da API; linha malformada é ignorada); a categoria de lazer desativada conta como não configurada (resumo e 409 `CATEGORIA_LAZER_AUSENTE`); a tradução do 23505 em `LIBERACAO_DUPLICADA` ganhou teste PostgreSQL.
 - 2026-11-29 — Entrega 4, PR 1 (Backend), revisão: `docs/security/OWNERSHIP-REFERENCIAS.md` registra `lazerDeUsuarioId`, os `usuarioIds` do plano do mês, as chaves compostas novas e a exceção da chave simples para o dono do lazer e `liberacoes_lazer.usuario_id`, com o motivo e onde a posse é validada.
 - 2026-11-29 — Entrega 4, PR 1 (Backend), revisão do Codex: o valor monetário que o plano do mês lê (direito de lazer, valor de transação, valor padrão e valor do aplicar dos modelos) passou a ter no máximo 10 dígitos inteiros, a faixa do `paraCentavos`, num schema só (`valorMonetarioSchema`, mensagem com o valor recebido e o esperado); 11 dígitos dão 400 em vez de 500.
+- 2026-11-29 — Entrega 4, PR 2, serviço e hook do plano do mês: `planoMesService.obter` (`GET /api/plano-mes?mes=`), `usePlanoMes` (recarrega com a `versao` das transações, descarta resposta de mês anterior e não mostra o plano de outro mês enquanto carrega), `situacaoDosPassos` (primeiro passo não pronto em andamento; passo sem itens e passo 4 sem pessoas contam como prontos) e `utils/valor-monetario.ts` (pt-BR para decimal da API e centavos inteiros, sem `parseFloat`).
+- 2026-11-29 — Entrega 4, PR 2, Planejar: `PlanejarPage` mostra o plano do mês como conta de subtrair (`CartaoDoPlano` e `PassoDoPlano`: marcador de 26px pronto/andamento/pendente, subtotais com "−", sobra em 26/800 e `danger` se negativa, pendências em `warning`), o botão "Continuar nas/nos …" para o passo em andamento (só nos passos 1 a 3 e fora de mês passado) e "Acompanhar" com limites, faturas e cofrinhos (a linha "Contas do mês" saiu; "Cofrinhos" fica porque é o caminho no celular até a gestão deles). `caminhoDoPasso` entra em `caminhos.ts`; as telas dos passos chegam na tarefa seguinte. `decimalParaCentavos` aceita sinal para a sobra.
+- 2026-11-29 — Entrega 4, PR 2, passos 1 a 3: `/planejar/passo/{receitas,contas-fixas,cofrinhos}?mes=` (`PassoDoPlanoPage`, uma página para os três) com `CabecalhoDePasso` (voltar 44×44, "Passo N de 4", quatro segmentos), "Faltam lançar em <mês>" com `CampoDeValorEmLista` (124×44, valor padrão como placeholder), "Já lançadas" (linhas de 44px, sem edição: a resposta do plano não traz o id do lançamento) e `RodapeDePasso` com a soma e o botão "Lançar". `useLancarDoPasso` lança só os campos com valor maior que zero em `POST /templates-transacao/aplicar` com o mês do endereço, trava o botão por `ref`, usa uma `Idempotency-Key` por envio, sinaliza a mudança no sucesso e mantém os valores na falha. Telas de fluxo (`ehTelaDeFluxo`) saem sem barra inferior. `/planejar/contas` redireciona ao passo 2, o item do menu lateral virou "Contas fixas" e `LancamentosPage`, `TemplateGrupo`, `TemplateValorInput`, `LancamentosResumo` e o lançamento em lote da store de modelos saíram. Em `base-visual.test.ts`, a checagem do `<main>` passou a aceitar `className` em expressão (o padding da barra é condicional), ainda exigindo `overflow-y-auto`.
+- 2026-11-29 — Entrega 4, PR 2, E2E: `apps/e2e/tests/plano-mes.spec.ts` (dois testes: lançar os passos 1 e 2 pelo "Continuar em …" e ver o passo pronto e a sobra mudarem; o endereço antigo `/planejar/contas` chega ao passo 2) e `criarTemplate` em `helpers/api-client.ts`. Nenhum spec antigo usava a tela "Contas do mês". Escritos e conferidos só por tipos e lint; ainda não rodados (a validação roda a suíte).
+- 2026-11-29 — Entrega 4, PR 2, mês no endereço: o mês do Planejar passa a vir de `/planejar?mes=AAAA-MM` (`mesOuCorrente`; sem parâmetro ou inválido vale o mês corrente, sem gravar o parâmetro). Trocar o mês na pílula substitui a entrada do histórico, então o voltar do navegador não percorre cada mês; o "Voltar" dos passos, de link direto, vai a `/planejar?mes=` do passo. Fecha a limitação anotada na tarefa dos passos.
+- 2026-11-29 — Entrega 4, PR 2, revisão: campo com valor inválido (ex.: "12,345") trava o "Lançar" e mostra a mensagem do formato ligada ao campo por `aria-describedby`, em vez de ser descartado em silêncio; `PassoDoPlanoPage` ganha `key` por passo e mês (o digitado não segue para outro passo ou mês); teste do mês do lançamento com mês diferente do corrente (RED conferido trocando por `getCurrentMonth()`).
+- 2026-11-29 — Entrega 4, PR 2, revisão (baixos): segmentos do cabeçalho de passo seguem o estado do passo no plano (posição só enquanto o plano carrega); botão "Modelos" com `min-h-11`; "Lançar" desabilitado com o motivo ligado por `aria-describedby`; o cartão do Planejar fica na tela durante a recarga pela `versao` (carregando só na primeira carga do mês); a menção a "Contas do mês" nos pontos menores da Entrega 1 aponta para a substituição.
+- 2026-11-29 — Entrega 4, PR 2, achados da validação: o E2E `plano-mes` apaga os 19 modelos padrão da família nova (`removerTodosOsTemplates`) antes de criar os seus, para as contagens "N de M" não dependerem deles; a linha do passo no plano passou de 58-59px para 54px (`py-1.5`); a sobra negativa usa o mesmo "−" (U+2212) dos subtotais (`valorComSinal`); o botão do cabeçalho do passo diz "Gerenciar modelos", como a mensagem do passo vazio, e quebra linha em vez de cortar.
+- 2026-11-30 — Entrega 4, PR 2, validação 2: o ritmo do E2E (`helpers/ritmo.ts`) passa a contar TODA requisição à API numa janela de 60 s (helpers, `page.request` e navegador) e espera antes de cada teste a janela ter espaço (teto de 90, reserva de 30 por teste), porque os dois testes novos levaram a suíte acima do limite global de 100 por minuto (429 em `plano-mes` e `relatorios`); o README do E2E deixa de dizer "sem 429" e descreve o que o ritmo controla. Zero nunca leva sinal (`valorComSinal`, e o subtotal de passo sem modelos é "R$ 0,00").
+- 2026-11-30 — Entrega 4, PR 2, achados do Codex: o Planejar avança um mês além do corrente (`mesLimite` em `CabecalhoAba`; as outras telas seguem travadas no corrente), como a tela "Contas do mês" que saiu permitia, e a pílula deixou de ser decisão pendente; lançar um passo limpa só os campos enviados, e o que foi digitado durante a gravação continua nos campos.
 
 ## Decisões fechadas
 

@@ -62,4 +62,17 @@ describe('CabecalhoAba', () => {
     render(<CabecalhoAba titulo="Extrato" mes="2026-03" onMesChange={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveClass('md:hidden');
   });
+
+  it('com `mesLimite`, a seta avança até esse mês e trava nele', () => {
+    const atual = getCurrentMonth();
+    const seguinte = shiftMonth(atual, 1);
+    const { rerender } = render(
+      <CabecalhoAba titulo="Planejar" mes={atual} onMesChange={vi.fn()} mesLimite={seguinte} />,
+    );
+    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeEnabled();
+    rerender(
+      <CabecalhoAba titulo="Planejar" mes={seguinte} onMesChange={vi.fn()} mesLimite={seguinte} />,
+    );
+    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeDisabled();
+  });
 });

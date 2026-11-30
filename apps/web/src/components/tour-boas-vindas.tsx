@@ -16,7 +16,8 @@ const PASSOS = [
   {
     icon: IconPlanejar,
     title: 'Planejar',
-    description: 'Contas do mês, limites por categoria, faturas e cofrinhos ficam aqui.',
+    description:
+      'O plano do mês em quatro passos, os limites por categoria e as faturas ficam aqui.',
   },
   {
     icon: IconMais,

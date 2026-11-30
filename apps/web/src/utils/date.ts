@@ -89,3 +89,16 @@ export function somarDias(dataISO: string, dias: number): string {
   const mes = String(d.getMonth() + 1).padStart(2, '0');
   return `${d.getFullYear()}-${mes}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Mês AAAA-MM de um parâmetro de endereço; ausente ou fora do formato vale o mês corrente. */
+export function mesOuCorrente(mes: string | null): string {
+  return mes !== null && MES_VALIDO.test(mes) ? mes : getCurrentMonth();
+}
+
+/** Só o nome do mês, em minúsculas ("novembro"), para frases como "Faltam lançar em novembro". */
+export function nomeDoMes(mesReferencia: string): string {
+  const [year, month] = mesReferencia.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleString('pt-BR', { month: 'long' });
+}

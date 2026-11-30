@@ -7,7 +7,7 @@
  * Routes that require familia scope expect the `x-familia-id` header.
  */
 
-import { reservarVaga } from './ritmo.js';
+import { aguardarJanelaGlobal, registrarRequisicao, reservarVaga } from './ritmo.js';
 
 const BASE_URL = process.env.API_URL ?? 'http://localhost:3000';
 
@@ -127,6 +127,13 @@ interface MetodoPagamentoInput {
   dataVencimento?: number | null;
 }
 
+interface TemplateInput {
+  nome: string;
+  tipo: 'receita' | 'despesa';
+  categoriaId: string;
+  valorPadrao?: string | null;
+}
+
 interface TransacaoInput {
   tipo: 'receita' | 'despesa';
   valor: string;
@@ -169,6 +176,7 @@ async function request<T>(
     headers['x-familia-id'] = options.familiaId;
   }
 
+  registrarRequisicao();
   const response = await fetch(`${BASE_URL}${path}`, {
     method,
     headers,
@@ -204,6 +212,7 @@ async function request<T>(
  * Espera a vaga do limite de cadastros (ver `ritmo.ts`).
  */
 export async function register(data: RegisterInput): Promise<RegisterResponse> {
+  await aguardarJanelaGlobal();
   await reservarVaga('cadastro');
   return request<RegisterResponse>('POST', '/api/auth/register', { body: data });
 }
@@ -216,6 +225,7 @@ export async function register(data: RegisterInput): Promise<RegisterResponse> {
  */
 export async function login(data: LoginInput): Promise<LoginResponse> {
   await reservarVaga('login');
+  registrarRequisicao();
   const response = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -302,6 +312,40 @@ export async function criarMetodoPagamento(
     body: data,
   });
   return response.metodoPagamento;
+}
+
+/**
+ * POST /templates-transacao
+ * Cria um modelo de lançamento (receita ou conta fixa) da família. Sem cofrinho, o modelo
+ * precisa de categoria. Requires a valid access token and an active familia context.
+ */
+export async function criarTemplate(
+  token: string,
+  familiaId: string,
+  data: TemplateInput,
+): Promise<{ id: string; nome: string }> {
+  const response = await request<{ template: { id: string; nome: string } }>(
+    'POST',
+    '/api/templates-transacao',
+    { token, familiaId, body: data },
+  );
+  return response.template;
+}
+
+/**
+ * DELETE de todos os modelos de lançamento da família. A família nova já vem com modelos padrão
+ * (receitas e despesas), que entram nas contagens do plano do mês; o teste que conta "N de M"
+ * parte de uma família sem eles para criar exatamente os que vai usar.
+ */
+export async function removerTodosOsTemplates(token: string, familiaId: string): Promise<void> {
+  const { templates } = await request<{ templates: Array<{ id: string }> }>(
+    'GET',
+    '/api/templates-transacao',
+    { token, familiaId },
+  );
+  for (const { id } of templates) {
+    await request<void>('DELETE', `/api/templates-transacao/${id}`, { token, familiaId });
+  }
 }
 
 /**

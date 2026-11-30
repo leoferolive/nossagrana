@@ -28,12 +28,6 @@ export const limparDadosDaFamilia = (): void => {
     error: null,
   });
   useMetodoPagamentoStore.setState({ metodos: [], carregando: false, erro: null });
-  useTemplateTransacaoStore.setState({
-    templates: [],
-    valores: {},
-    carregando: false,
-    salvando: false,
-    erro: null,
-  });
+  useTemplateTransacaoStore.setState({ templates: [], carregando: false, erro: null });
   useTransacaoStore.setState({ transacoes: [], carregando: false, erro: null, filtros: {} });
 };

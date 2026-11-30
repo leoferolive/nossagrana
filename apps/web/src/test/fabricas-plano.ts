@@ -1,4 +1,10 @@
-import type { PlanoMes, PlanoMesItem, PlanoMesPasso, PlanoMesPessoaLazer } from '@nossagrana/types';
+import type {
+  PlanoMes,
+  PlanoMesCompra,
+  PlanoMesItem,
+  PlanoMesPasso,
+  PlanoMesPessoaLazer,
+} from '@nossagrana/types';
 
 /** Item do plano: sem `valorLancado` é conta pendente; com ele, já lançada. */
 export const itemDoPlano = (
@@ -27,6 +33,7 @@ export const pessoaDoLazer = (
   nome: string,
   direito: string,
   liberada = false,
+  extra: Partial<PlanoMesPessoaLazer> = {},
 ): PlanoMesPessoaLazer => ({
   usuarioId: `u-${nome}`,
   nome,
@@ -42,9 +49,22 @@ export const pessoaDoLazer = (
         desconto: '0.00',
         valor: direito,
         transacaoId: null,
-        liberadoEm: '2026-11-17',
+        liberadoEm: '2026-11-17T15:00:00.000Z',
       }
     : null,
+  ...extra,
+});
+
+/** Compra de lazer no cartão; o padrão é uma de R$ 60,00 no cartão "Nubank" no dia 10. */
+export const compraDeLazer = (extra: Partial<PlanoMesCompra> = {}): PlanoMesCompra => ({
+  transacaoId: 't-1',
+  descricao: 'Cinema',
+  data: '2026-11-10',
+  valor: '60.00',
+  cartaoId: 'c-nubank',
+  cartaoNome: 'Nubank',
+  cartaoSemDias: false,
+  ...extra,
 });
 
 interface OpcoesDoPlano {
@@ -54,6 +74,7 @@ interface OpcoesDoPlano {
   cofrinhos?: PlanoMesPasso;
   pessoas?: PlanoMesPessoaLazer[];
   sobra?: string;
+  lazer?: Partial<PlanoMes['lazer']>;
 }
 
 export const planoDoMes = ({
@@ -63,9 +84,16 @@ export const planoDoMes = ({
   cofrinhos = passoDoPlano([]),
   pessoas = [],
   sobra = '0.00',
+  lazer = {},
 }: OpcoesDoPlano = {}): PlanoMes => ({
   mes,
   passos: { receitas, contasFixas, cofrinhos },
-  lazer: { categoriaLazerConfigurada: true, mesVencimento: mes, cartoesSemDias: [], pessoas },
+  lazer: {
+    categoriaLazerConfigurada: true,
+    mesVencimento: mes,
+    cartoesSemDias: [],
+    pessoas,
+    ...lazer,
+  },
   sobra,
 });

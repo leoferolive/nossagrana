@@ -82,10 +82,20 @@ describe('App > rotas > a tela vem do endereço', () => {
   });
 
   it('passo desconhecido volta ao Planejar', async () => {
-    renderApp('/planejar/passo/lazer');
+    renderApp('/planejar/passo/inexistente');
 
     expect(await waitFor(() => tituloNoConteudo(/^planejar$/i))).toBeInTheDocument();
     expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar$/);
+  });
+
+  it('o passo 4 (lazer) tem tela própria, sem a barra inferior', async () => {
+    renderApp('/planejar/passo/lazer');
+
+    expect(await waitFor(() => tituloNoConteudo(/^lazer de cada um$/i))).toBeInTheDocument();
+    expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/planejar\/passo\/lazer$/);
+    expect(
+      screen.queryByRole('navigation', { name: 'Navegação principal' }),
+    ).not.toBeInTheDocument();
   });
 
   it('a tela de passo não tem a barra inferior', async () => {

@@ -2,6 +2,7 @@ import type { PlanoMes } from '@nossagrana/types';
 import { Link } from 'react-router';
 
 import { caminhoDoPasso } from '../../routes/caminhos';
+import { getCurrentMonth } from '../../utils/date';
 import { formatBRL } from '../../utils/formatting';
 import { situacaoDosPassos, type SituacaoDoPasso } from '../../utils/plano-mes';
 import { decimalParaCentavos, valorComSinal } from '../../utils/valor-monetario';
@@ -23,13 +24,22 @@ interface CartaoDoPlanoProps {
   somenteLeitura: boolean;
 }
 
-const LinhaDeLazer = ({ plano, situacao }: { plano: PlanoMes; situacao: SituacaoDoPasso }) => (
+const LinhaDeLazer = ({
+  plano,
+  mes,
+  situacao,
+}: {
+  plano: PlanoMes;
+  mes: string;
+  situacao: SituacaoDoPasso;
+}) => (
   <PassoDoPlano
     numero={4}
     titulo="Lazer de cada um"
     estado={situacao.estado}
     situacao={situacaoDoLazer(plano)}
     valor={valorDeDesconto(subtotalDoLazer(plano))}
+    destino={caminhoDoPasso('lazer', mes)}
   />
 );
 
@@ -46,16 +56,26 @@ const Sobra = ({ sobra }: { sobra: string }) => (
   </div>
 );
 
+const BotaoContinuar = ({ para, texto }: { para: string; texto: string }) => (
+  <Link
+    to={para}
+    className="inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-success px-4 text-base font-extrabold text-white transition-colors hover:bg-success-strong"
+  >
+    {texto}
+  </Link>
+);
+
 /**
  * O plano do mês como conta de subtrair: receitas em verde, depois contas fixas, cofrinhos e o
- * lazer de cada um com "−", e a sobra embaixo. O botão leva ao passo em andamento (1 a 3; o
- * passo 4 não tem tela nesta entrega).
+ * lazer de cada um com "−", e a sobra embaixo. O botão leva ao passo em andamento; o do lazer
+ * só aparece no mês corrente, o único em que o passo 4 escreve.
  */
 export const CartaoDoPlano = ({ plano, mes, somenteLeitura }: CartaoDoPlanoProps) => {
   const situacoes = situacaoDosPassos(plano);
   const emAndamento = situacoes.find((s) => s.estado === 'andamento');
   const proximo = PASSOS_DO_PLANO.find((dados) => dados.numero === emAndamento?.passo);
   const pendencias = pendenciasDoPlano(plano);
+  const continuarNoLazer = emAndamento?.passo === 4 && mes === getCurrentMonth();
   return (
     <section aria-label="Plano do mês" className="flex flex-col gap-3">
       <div className="overflow-hidden rounded-[18px] bg-panel shadow-soft">
@@ -77,7 +97,7 @@ export const CartaoDoPlano = ({ plano, mes, somenteLeitura }: CartaoDoPlanoProps
               />
             );
           })}
-          <LinhaDeLazer plano={plano} situacao={situacoes[3]!} />
+          <LinhaDeLazer plano={plano} mes={mes} situacao={situacoes[3]!} />
         </ul>
         <Sobra sobra={plano.sobra} />
         {pendencias.length > 0 && (
@@ -91,12 +111,10 @@ export const CartaoDoPlano = ({ plano, mes, somenteLeitura }: CartaoDoPlanoProps
         )}
       </div>
       {proximo && !somenteLeitura && (
-        <Link
-          to={caminhoDoPasso(proximo.chave, mes)}
-          className="inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-success px-4 text-base font-extrabold text-white transition-colors hover:bg-success-strong"
-        >
-          {proximo.continuar}
-        </Link>
+        <BotaoContinuar para={caminhoDoPasso(proximo.chave, mes)} texto={proximo.continuar} />
+      )}
+      {continuarNoLazer && (
+        <BotaoContinuar para={caminhoDoPasso('lazer', mes)} texto="Continuar no lazer" />
       )}
     </section>
   );

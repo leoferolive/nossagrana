@@ -185,19 +185,34 @@ describe('PlanejarPage > plano do mês', () => {
     );
   });
 
-  it('passo em andamento é o do lazer: ainda sem botão (o passo 4 é do próximo PR)', async () => {
-    configurarDados(
-      planoDoMes({
-        receitas: passoDoPlano([itemDoPlano('Salário', { valorLancado: '10.00' })], '10.00'),
-        pessoas: [pessoaDoLazer('Leo', '10.00')],
-      }),
-    );
+  const planoComLazerEmAndamento = () =>
+    planoDoMes({
+      receitas: passoDoPlano([itemDoPlano('Salário', { valorLancado: '10.00' })], '10.00'),
+      pessoas: [pessoaDoLazer('Leo', '10.00')],
+    });
+
+  it('passo em andamento é o do lazer: o botão leva ao passo 4 com o mês no endereço', async () => {
+    configurarDados(planoComLazerEmAndamento());
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
-    await linhaDoPlano('Receitas');
-    expect(screen.queryByRole('link', { name: /continuar/i })).not.toBeInTheDocument();
+    const botao = await screen.findByRole('link', { name: 'Continuar no lazer' });
+    expect(botao).toHaveAttribute('href', '/planejar/passo/lazer?mes=2026-11');
+    fireEvent.click(botao);
+    expect(screen.getByTestId('sonda-local')).toHaveTextContent(
+      '/planejar/passo/lazer?mes=2026-11',
+    );
   });
 
-  it('as linhas dos passos 1 a 3 levam ao passo; a do lazer ainda não navega', async () => {
+  it('no mês seguinte o passo 4 só informa: sem botão de continuar no lazer', async () => {
+    vi.mocked(planoMesService.obter).mockImplementation(async (mes) => ({
+      ...planoComLazerEmAndamento(),
+      mes,
+    }));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar?mes=2026-12');
+    await linhaDoPlano('Receitas');
+    expect(screen.queryByRole('link', { name: 'Continuar no lazer' })).not.toBeInTheDocument();
+  });
+
+  it('as quatro linhas do plano levam ao passo, com o mês no endereço', async () => {
     renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
     expect(within(await linhaDoPlano('Receitas')).getByRole('link')).toHaveAttribute(
       'href',
@@ -207,7 +222,10 @@ describe('PlanejarPage > plano do mês', () => {
       'href',
       '/planejar/passo/cofrinhos?mes=2026-11',
     );
-    expect(within(await linhaDoPlano('Lazer de cada um')).queryByRole('link')).toBeNull();
+    expect(within(await linhaDoPlano('Lazer de cada um')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/planejar/passo/lazer?mes=2026-11',
+    );
   });
 
   it('passo sem modelos mostra o subtotal sem sinal: "R$ 0,00"', async () => {

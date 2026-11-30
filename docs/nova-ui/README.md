@@ -118,7 +118,7 @@ Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passo
 - [x] 2026-11-29 — Backend: de quem é cada gasto de lazer
 - [x] 2026-11-29 — Planejar com os quatro passos e a sobra do plano
 - [x] 2026-11-29 — Passos 1 a 3 sobre os modelos de lançamento existentes
-- [ ] Passo 4: lazer de cada um
+- [x] 2026-11-30 — Passo 4: lazer de cada um
 - [ ] Início: saldo, régua do mês, plano, aviso e últimos lançamentos
 - [ ] Lançar: "Lazer de quem" e aviso do mês em que desconta
 
@@ -306,6 +306,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, PR 2, achados do Codex: o Planejar avança um mês além do corrente (`mesLimite` em `CabecalhoAba`; as outras telas seguem travadas no corrente), como a tela "Contas do mês" que saiu permitia, e a pílula deixou de ser decisão pendente; lançar um passo limpa só os campos enviados, e o que foi digitado durante a gravação continua nos campos.
 - 2026-11-30 — Entrega 4, PR 3, tarefa 1: a lista de categorias (e criar, editar e desativar) passa a devolver `papel` (`categoriaPapelSchema`), porque o Web acha a categoria de lazer pelo papel e não pelo nome (decisão 33); `calcularMesReferencia`, `mesDeVencimento`, `proximoMes` e `mesAnterior` saem de `apps/api/.../mes-referencia.service.ts` para `packages/types/src/mes-referencia.ts`, para Web e API usarem a mesma regra. O teste ficou em `apps/api` (o pacote `types` não tem executor de testes) e ganhou os casos de virada de ano.
 - 2026-11-30 — Entrega 4, PR 3, tarefa 2: `planoMesService` ganha `definirDireito` (PUT), `liberarLazer` (POST com `Idempotency-Key` por envio) e `desfazerLazer` (DELETE com `?mes=`); `membros.store.ts` guarda os membros da família ativa (busca uma vez por família, não guarda falha, descarta resposta de família anterior e é zerada por `limparDadosDaFamilia`); `useMembrosDaFamilia` diz se o usuário logado é admin pelo papel dele na lista. O id do usuário logado vem do `sub` do access token (`usuarioIdDoToken`), porque a sessão do Web não guarda o id e isso evita uma ida a `/auth/me`.
+- 2026-11-30 — Entrega 4, PR 3, tarefa 3: passo 4 em `/planejar/passo/lazer?mes=` (página `PassoLazerPage`, fora de `PASSOS_POR_CHAVE`; `ehPassoDoLazer` separa o endereço do lazer dos passos de lista). Um cartão por pessoa (`CartaoDeLazer`) com disponível em 26/800, direito, rótulo da fatura (`rotuloDaFatura`: o dia vem do cartão em `metodos-pagamento`, porque a compra do plano traz só o nome do cartão), compras em sublinhas, liberação com Refazer e Desfazer; "Confirmar lazer" envia em um POST só quem não tem liberação (inclusive disponível zero); só o mês corrente escreve, o passado e o seguinte são leitura; painéis do app para editar o direito (admin) e desfazer (foco inicial em Cancelar). A data "Liberado em" usa o fuso de São Paulo porque `liberadoEm` chega em UTC. `EstadoDoPlano` saiu do passo 1 a 3 para `components/plano/` e a linha 4 do Planejar passou a navegar, com "Continuar no lazer" no mês corrente.
 
 ## Decisões fechadas
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { DadosVoz, TransacaoParaEditar } from '@/components/lancar/tipos-lancar';
 import { getTodayLocalISO } from '@/utils/date';
+import type { CamposDeLazer } from '@/utils/lazer-do-lancamento';
 
 type Tipo = 'receita' | 'despesa';
 type Frequencia = 'mensal' | 'semanal' | 'quinzenal';
@@ -19,6 +20,8 @@ export interface CamposLancamento {
   recorrente: boolean;
   frequencia: Frequencia;
   dataFimRecorrencia: string;
+  /** Dono do lazer escolhido; `null` enquanto a pessoa não tocou num chip (vale o padrão). */
+  lazerDono: string | null;
 }
 
 export const CAMPOS_VAZIOS: CamposLancamento = {
@@ -33,6 +36,7 @@ export const CAMPOS_VAZIOS: CamposLancamento = {
   recorrente: false,
   frequencia: 'mensal',
   dataFimRecorrencia: '',
+  lazerDono: null,
 };
 
 const camposDaEdicao = (t: TransacaoParaEditar): CamposLancamento => ({
@@ -100,12 +104,15 @@ interface EntradaDoPayload {
   categoriaId: string;
   /** Só a forma de pagamento de cartão de crédito aceita parcelar. */
   ehCredito: boolean;
+  /** Campos de lazer já decididos (ver `lazerNaCriacao` e `lazerNaEdicao`). */
+  lazer?: CamposDeLazer;
 }
 
 export const montarCriacao = ({
   campos,
   categoriaId,
   ehCredito,
+  lazer = {},
 }: EntradaDoPayload): TransacaoCreateRequest => {
   const parcelado = campos.parcelado && ehCredito;
   return {
@@ -121,17 +128,20 @@ export const montarCriacao = ({
     frequencia: campos.recorrente ? campos.frequencia : null,
     dataFimRecorrencia:
       campos.recorrente && campos.dataFimRecorrencia ? campos.dataFimRecorrencia : null,
+    ...lazer,
   };
 };
 
 export const montarEdicao = ({
   campos,
   categoriaId,
-}: Pick<EntradaDoPayload, 'campos' | 'categoriaId'>): TransacaoUpdateRequest => ({
+  lazer = {},
+}: Pick<EntradaDoPayload, 'campos' | 'categoriaId' | 'lazer'>): TransacaoUpdateRequest => ({
   tipo: campos.tipo,
   valor: campos.valor,
   categoriaId,
   descricao: campos.descricao || null,
   data: campos.data,
   metodoPagamentoId: campos.metodoPagamentoId || null,
+  ...lazer,
 });

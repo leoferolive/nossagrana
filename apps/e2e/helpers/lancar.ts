@@ -20,6 +20,8 @@ export interface DadosDoLancamento {
   /** Nome da forma de pagamento; sem ela o lançamento não tem forma. */
   pagamento?: string;
   descricao?: string;
+  /** "Lazer de quem", só na categoria de lazer: `'Eu'`, `'Da família'` ou o nome de um membro. */
+  lazerDe?: string;
   /** Só com cartão de crédito. */
   parcelas?: number;
   recorrente?: boolean;
@@ -49,6 +51,16 @@ export async function escolherCategoria(page: Page, painel: Locator, nome: strin
   } else {
     await chip.click();
   }
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+}
+
+/** Escolhe de quem é o gasto de lazer pelo chip (o grupo só existe na categoria de lazer). */
+export async function escolherLazerDe(painel: Locator, quem: string): Promise<void> {
+  const chip = painel.getByRole('group', { name: 'Lazer de quem' }).getByRole('button', {
+    name: quem,
+    exact: true,
+  });
+  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
 }
 
@@ -113,6 +125,7 @@ export async function lancar(page: Page, dados: DadosDoLancamento): Promise<void
     .click();
   await painel.getByRole('spinbutton', { name: 'Valor' }).fill(dados.valor);
   await escolherCategoria(page, painel, dados.categoria);
+  if (dados.lazerDe) await escolherLazerDe(painel, dados.lazerDe);
   if (dados.data) await escolherData(painel, dados.data);
   if (dados.pagamento) await escolherPagamento(painel, dados.pagamento);
   await preencherMaisOpcoes(painel, dados);

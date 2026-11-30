@@ -1,11 +1,11 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 
 interface RodapeSalvarProps {
   rotulo: string;
   /** Por que o botão está desabilitado, escrito logo acima dele; `null` com tudo preenchido. */
   motivo: string | null;
   gravando: boolean;
-  erro?: string | null;
+  erro?: ReactNode;
   onSalvar: () => void;
 }
 

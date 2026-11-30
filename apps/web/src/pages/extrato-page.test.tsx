@@ -1,13 +1,14 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { transacaoService } from '@/services/core-financeiro.service';
 import { useCategoriaStore } from '@/stores/categoria.store';
 import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
 import { useTransacaoStore } from '@/stores/transacao.store';
-import { ExtratoPage } from './extrato-page';
+import { abrir, configurarExtratoDeTeste, listaDoMes, T } from '../test/extrato-de-teste';
 import { renderPagina } from '../test/render-pagina';
+import { ExtratoPage } from './extrato-page';
 
 vi.mock('@/contexts/use-auth', () => ({
   useAuth: () => ({
@@ -19,7 +20,25 @@ vi.mock('@/contexts/use-auth', () => ({
   }),
 }));
 
+vi.mock('@/services/auth.service', () => ({
+  familiaService: {
+    listarMembros: vi.fn().mockResolvedValue({
+      membros: [
+        { usuarioId: 'u1', familiaId: 'f1', nome: 'Leo', role: 'admin', dataEntrada: '2026-01-01' },
+        {
+          usuarioId: 'u2',
+          familiaId: 'f1',
+          nome: 'Ana',
+          role: 'membro',
+          dataEntrada: '2026-01-01',
+        },
+      ],
+    }),
+  },
+}));
+
 vi.mock('@/services/core-financeiro.service', () => ({
+  lazyApiClient: { request: vi.fn() },
   transacaoService: {
     listar: vi.fn(),
   },
@@ -32,64 +51,7 @@ vi.mock('@/services/core-financeiro.service', () => ({
   coreFinanceiroService: {},
 }));
 
-beforeEach(() => {
-  // Só o relógio: as promises e os temporizadores do Testing Library seguem reais.
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 10, 16, 12, 0, 0));
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  cleanup();
-  vi.clearAllMocks();
-  useTransacaoStore.setState({
-    transacoes: [],
-    carregando: false,
-    erro: null,
-    filtros: {},
-    versao: 0,
-  });
-  useCategoriaStore.setState({ categorias: [], carregando: false, erro: null });
-  useMetodoPagamentoStore.setState({ metodos: [], carregando: false, erro: null });
-});
-
-const T = (overrides = {}) => ({
-  id: 't1',
-  tipo: 'despesa' as const,
-  valor: '150.00',
-  categoriaId: 'c1',
-  descricao: 'Mercado',
-  data: '2026-11-10',
-  mesReferencia: '2026-11',
-  metodoPagamentoId: null,
-  usuarioRegistrouId: 'u1',
-  recorrente: false,
-  frequencia: null,
-  dataFimRecorrencia: null,
-  parcelado: false,
-  numeroParcelas: null,
-  parcelaAtual: null,
-  valorTotal: null,
-  valorParcela: null,
-  transacaoPaiId: null,
-  lazerDeUsuarioId: null,
-  lazerDaFamilia: false,
-  templateId: null,
-  familiaId: 'f1',
-  criadoEm: '2026-11-10T00:00:00Z',
-  atualizadoEm: '2026-11-10T00:00:00Z',
-  ...overrides,
-});
-
-const listaDoMes = (...transacoes: ReturnType<typeof T>[]) =>
-  vi.mocked(transacaoService.listar).mockResolvedValue({ transacoes });
-
-const abrir = (onEditar = vi.fn()) => {
-  renderPagina(
-    <ExtratoPage familiaId="f1" onNovaTransacao={vi.fn()} onEditarTransacao={onEditar} />,
-  );
-  return onEditar;
-};
+configurarExtratoDeTeste();
 
 const resumo = () => screen.getByRole('group', { name: 'Resumo do período' });
 const valorDoResumo = (rotulo: string) =>
@@ -191,6 +153,7 @@ describe('ExtratoPage', () => {
           tipo: 'despesa',
           familiaId: 'f1',
           ativo: true,
+          papel: null,
           criadoPor: 'u1',
           criadoEm: '',
         },
@@ -421,6 +384,7 @@ describe('ExtratoPage', () => {
             tipo: 'despesa',
             familiaId: 'f1',
             ativo: true,
+            papel: null,
             criadoPor: 'u1',
             criadoEm: '',
           },

@@ -8,11 +8,13 @@ import { ExtratoContexto, type DadosDoExtrato } from '../components/extrato/extr
 import { LinhaDeLancamento } from '../components/extrato/linha-de-lancamento';
 import { ResumoDoPeriodo } from '../components/extrato/resumo-do-periodo';
 import { metodoPagamentoService, categoriaService } from '@/services/core-financeiro.service';
+import { useMembrosDaFamilia } from '@/hooks/use-membros-da-familia';
 import { useTransacoesDoMes } from '@/hooks/use-transacoes-do-mes';
 import { useCategoriaStore } from '@/stores/categoria.store';
 import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
 import { useTransacaoStore } from '@/stores/transacao.store';
 import { getCurrentMonth, getTodayLocalISO } from '@/utils/date';
+import { rotuloDoLazer } from '@/utils/lazer-no-extrato';
 import { agruparPorDia, montarCsv, nomeDoMes, resumoDoPeriodo, rotuloDoDia } from '@/utils/extrato';
 
 type Transacao = ReturnType<typeof useTransacaoStore.getState>['transacoes'][number];
@@ -63,7 +65,11 @@ const useCadastros = (familiaId: string, onErro: (mensagem: string) => void) => 
 
   const metodosMap = useMemo(() => new Map(metodos.map((m) => [m.id, m.nome])), [metodos]);
   const categoriasMap = useMemo(() => new Map(categorias.map((c) => [c.id, c.nome])), [categorias]);
-  return { metodosMap, categoriasMap };
+  const categoriasDeLazer = useMemo(
+    () => new Set(categorias.filter((c) => c.papel === 'lazer').map((c) => c.id)),
+    [categorias],
+  );
+  return { metodosMap, categoriasMap, categoriasDeLazer };
 };
 
 const filtrar = (transacoes: Transacao[], tipo: FiltroTipo, busca: string): Transacao[] =>
@@ -83,20 +89,26 @@ const textoDaListaVazia = (
   return tipo === 'receita' ? 'Nenhuma entrada neste mês' : 'Nenhuma saída neste mês';
 };
 
-/** Nomes de categoria e forma de pagamento, mais a ação de abrir, para as linhas do Extrato. */
+/** Nomes de categoria, forma de pagamento e dono do lazer, mais a ação de abrir, para as linhas do Extrato. */
 const useDadosDoExtratoDaTela = (
   familiaId: string,
   onAbrir: DadosDoExtrato['onAbrir'],
   onErro: (mensagem: string) => void,
 ) => {
-  const { metodosMap, categoriasMap } = useCadastros(familiaId, onErro);
+  const { metodosMap, categoriasMap, categoriasDeLazer } = useCadastros(familiaId, onErro);
+  const { membros } = useMembrosDaFamilia(familiaId);
+  const nomesDosMembros = useMemo(
+    () => new Map(membros.map((m) => [m.usuarioId, m.nome])),
+    [membros],
+  );
   const dados = useMemo<DadosDoExtrato>(
     () => ({
       nomeDaCategoria: (id) => (id ? categoriasMap.get(id) : undefined) ?? SEM_CATEGORIA,
       nomeDoMetodo: (id) => (id ? metodosMap.get(id) : undefined) ?? null,
+      rotuloDoLazer: (t) => rotuloDoLazer(t, categoriasDeLazer.has(t.categoriaId), nomesDosMembros),
       onAbrir,
     }),
-    [categoriasMap, metodosMap, onAbrir],
+    [categoriasMap, metodosMap, categoriasDeLazer, nomesDosMembros, onAbrir],
   );
   return { dados, categoriasMap, metodosMap };
 };

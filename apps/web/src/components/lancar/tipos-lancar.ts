@@ -16,4 +16,8 @@ export interface TransacaoParaEditar {
   descricao: string | null;
   data: string;
   metodoPagamentoId: string | null;
+  /** Dono do lazer gravado; sem ele e sem `lazerDaFamilia`, o gasto é de quem registrou. */
+  lazerDeUsuarioId: string | null;
+  lazerDaFamilia: boolean;
+  usuarioRegistrouId: string;
 }

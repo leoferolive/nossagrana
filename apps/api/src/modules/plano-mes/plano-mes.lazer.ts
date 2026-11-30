@@ -1,7 +1,6 @@
-import type { PlanoMesCompra, PlanoMesPessoaLazer } from '@nossagrana/types';
+import { mesDeVencimento, type PlanoMesCompra, type PlanoMesPessoaLazer } from '@nossagrana/types';
 
 import { deCentavos, paraCentavos } from '../cofrinho/cofrinho.centavos.js';
-import { mesDeVencimento } from '../transacao/mes-referencia.service.js';
 import { disponivelDoLazer, donoDoLazer } from './plano-mes.regras.js';
 import type { CompraDeLazer, LiberacaoDoMes, MembroDoPlano } from './plano-mes.types.js';
 

@@ -42,6 +42,7 @@ beforeEach(() => {
         nome: 'Mercado',
         tipo: 'despesa',
         ativo: true,
+        papel: null,
         criadoPor: 'u1',
         criadoEm: '2026-01-01',
       },

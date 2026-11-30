@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { useMembrosStore } from '@/stores/membros.store';
+
 import { FamilySettingsPage } from './family-settings-page';
 import { renderPagina } from '../test/render-pagina';
 
@@ -276,5 +278,53 @@ describe('FamilySettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.getByTestId('sonda-local')).toHaveTextContent(/^\/mais$/);
     await waitFor(() => expect(mockListarMembros).toHaveBeenCalled());
+  });
+
+  describe('lista de membros dos chips de lazer (store compartilhada)', () => {
+    const carregarNaStore = () =>
+      useMembrosStore.setState({
+        familiaId: 'f1',
+        membros: MEMBROS,
+        carregando: false,
+        erro: null,
+      });
+
+    it('remover um membro invalida a store: a próxima leitura busca de novo', async () => {
+      mockListarMembros.mockResolvedValue({ membros: MEMBROS });
+      mockListarSolicitacoes.mockResolvedValue({ solicitacoes: [] });
+      mockRemoverMembro.mockResolvedValue(undefined);
+      carregarNaStore();
+      renderPagina(<FamilySettingsPage familiaId="f1" />);
+
+      fireEvent.click(await screen.findByRole('button', { name: /remover u2/i }));
+
+      await waitFor(() => expect(useMembrosStore.getState().familiaId).toBeNull());
+      expect(useMembrosStore.getState().membros).toEqual([]);
+    });
+
+    it('aprovar uma solicitação invalida a store', async () => {
+      mockListarMembros.mockResolvedValue({ membros: MEMBROS });
+      mockListarSolicitacoes.mockResolvedValue({ solicitacoes: SOLICITACOES });
+      mockRevisarSolicitacao.mockResolvedValue({ solicitacao: { id: 's1', status: 'aprovada' } });
+      carregarNaStore();
+      renderPagina(<FamilySettingsPage familiaId="f1" />);
+
+      fireEvent.click(await screen.findByRole('button', { name: /^aprovar$/i }));
+
+      await waitFor(() => expect(useMembrosStore.getState().familiaId).toBeNull());
+    });
+
+    it('rejeitar não muda os membros: a store continua', async () => {
+      mockListarMembros.mockResolvedValue({ membros: MEMBROS });
+      mockListarSolicitacoes.mockResolvedValue({ solicitacoes: SOLICITACOES });
+      mockRevisarSolicitacao.mockResolvedValue({ solicitacao: { id: 's1', status: 'rejeitada' } });
+      carregarNaStore();
+      renderPagina(<FamilySettingsPage familiaId="f1" />);
+
+      fireEvent.click(await screen.findByRole('button', { name: /^rejeitar$/i }));
+
+      await waitFor(() => expect(mockRevisarSolicitacao).toHaveBeenCalled());
+      expect(useMembrosStore.getState().familiaId).toBe('f1');
+    });
   });
 });

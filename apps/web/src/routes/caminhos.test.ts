@@ -119,6 +119,7 @@ describe('caminhoDoPasso', () => {
     ['receitas', '/planejar/passo/receitas?mes=2026-11'],
     ['contas-fixas', '/planejar/passo/contas-fixas?mes=2026-11'],
     ['cofrinhos', '/planejar/passo/cofrinhos?mes=2026-11'],
+    ['lazer', '/planejar/passo/lazer?mes=2026-11'],
   ] as const)('o passo %s leva o mês no endereço', (passo, esperado) => {
     expect(caminhoDoPasso(passo, '2026-11')).toBe(esperado);
   });
@@ -139,6 +140,7 @@ describe('ehTelaDeFluxo', () => {
     '/planejar/passo/receitas',
     '/planejar/passo/contas-fixas',
     '/planejar/passo/cofrinhos',
+    '/planejar/passo/lazer',
   ])('%s é tela de fluxo, sem barra inferior', (caminho) => {
     expect(ehTelaDeFluxo(caminho)).toBe(true);
   });

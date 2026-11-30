@@ -1,7 +1,6 @@
-import type { PlanoMes } from '@nossagrana/types';
+import { mesAnterior, type PlanoMes } from '@nossagrana/types';
 
 import { deCentavos } from '../cofrinho/cofrinho.centavos.js';
-import { mesAnterior } from '../transacao/mes-referencia.service.js';
 import { montarLazer } from './plano-mes.lazer.js';
 import { montarPassos } from './plano-mes.passos.js';
 import { sobraDoPlano } from './plano-mes.regras.js';

@@ -23,11 +23,17 @@ const T = (extra: Partial<Transacao> = {}): Transacao =>
     ...extra,
   }) as Transacao;
 
-const montar = (t: Transacao, categoria = 'Alimentação', metodo: string | null = 'Pix') => {
+const montar = (
+  t: Transacao,
+  categoria = 'Alimentação',
+  metodo: string | null = 'Pix',
+  lazer: string | null = null,
+) => {
   const onAbrir = vi.fn();
   const dados: DadosDoExtrato = {
     nomeDaCategoria: () => categoria,
     nomeDoMetodo: () => metodo,
+    rotuloDoLazer: () => lazer,
     onAbrir,
   };
   render(
@@ -95,5 +101,23 @@ describe('LinhaDeLancamento', () => {
     const onAbrir = montar(t);
     fireEvent.click(screen.getByRole('button'));
     expect(onAbrir).toHaveBeenCalledWith(t);
+  });
+
+  it('despesa de lazer acrescenta de quem é, logo depois da categoria', () => {
+    montar(T(), 'Lazer', 'Nubank', 'Lazer de Leo');
+    expect(screen.getByText('Lazer · Lazer de Leo · Nubank')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Lazer · Lazer de Leo · Nubank/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('não repete o rótulo de lazer quando o título já é ele (despesa da liberação)', () => {
+    montar(T({ descricao: 'Lazer de Ana' }), 'Lazer', 'Pix', 'Lazer de Ana');
+    expect(screen.getByText('Lazer · Pix')).toBeInTheDocument();
+  });
+
+  it('sem rótulo de lazer o metadado não muda', () => {
+    montar(T());
+    expect(screen.getByText('Alimentação · Pix')).toBeInTheDocument();
   });
 });

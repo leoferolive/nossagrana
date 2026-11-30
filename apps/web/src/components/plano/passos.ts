@@ -1,6 +1,6 @@
 import type { PlanoMes, PlanoMesPasso } from '@nossagrana/types';
 
-import type { ChaveDoPasso } from '../../routes/caminhos';
+import { CHAVE_DO_LAZER, type ChaveDoPasso } from '../../routes/caminhos';
 
 export interface DadosDoPasso {
   chave: ChaveDoPasso;
@@ -68,6 +68,9 @@ export const porQuantidade = (
   [singular, varios]: readonly [string, string],
 ): string => (quantidade === 1 ? singular : varios);
 
-/** Chave de passo de um endereço; `/planejar/passo/lazer` (ou lixo) não é passo com tela. */
+/** Chave de um passo de lista (1 a 3); o lazer tem tela própria (`ehPassoDoLazer`) e lixo não é passo. */
 export const ehChaveDoPasso = (chave: string | undefined): chave is ChaveDoPasso =>
   chave !== undefined && Object.hasOwn(PASSOS_POR_CHAVE, chave);
+
+/** O endereço é o do passo 4, Lazer de cada um. */
+export const ehPassoDoLazer = (chave: string | undefined): boolean => chave === CHAVE_DO_LAZER;

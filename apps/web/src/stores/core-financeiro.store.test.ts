@@ -23,6 +23,7 @@ describe('useCategoriaStore', () => {
         tipo: 'despesa',
         ativo: true,
         familiaId: 'f1',
+        papel: null,
         criadoPor: 'u1',
         criadoEm: '2026-01-01',
       },
@@ -37,6 +38,7 @@ describe('useCategoriaStore', () => {
       tipo: 'despesa' as const,
       ativo: true,
       familiaId: 'f1',
+      papel: null,
       criadoPor: 'u1',
       criadoEm: '2026-01-01',
     };
@@ -51,6 +53,7 @@ describe('useCategoriaStore', () => {
       tipo: 'despesa' as const,
       ativo: true,
       familiaId: 'f1',
+      papel: null,
       criadoPor: 'u1',
       criadoEm: '2026-01-01',
     };
@@ -66,6 +69,7 @@ describe('useCategoriaStore', () => {
       tipo: 'despesa' as const,
       ativo: true,
       familiaId: 'f1',
+      papel: null,
       criadoPor: 'u1',
       criadoEm: '2026-01-01',
     };

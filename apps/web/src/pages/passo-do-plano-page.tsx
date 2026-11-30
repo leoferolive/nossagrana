@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CabecalhoDePasso } from '../components/plano/cabecalho-de-passo';
 import { FaltamLancar, JaLancadas } from '../components/plano/listas-do-passo';
 import { PASSOS_POR_CHAVE, porQuantidade, type DadosDoPasso } from '../components/plano/passos';
+import { EstadoDoPlano } from '../components/plano/estado-do-plano';
 import { RodapeDePasso } from '../components/plano/rodape-de-passo';
 import { ErrorBanner } from '../components/error-banner';
 import { IconConfiguracoes } from '../components/icons';
@@ -67,34 +68,6 @@ const CorpoDoPasso = ({ dados, mes, itens, somenteLeitura, lancamento }: CorpoDo
       {lancadas.length > 0 && <JaLancadas itens={lancadas} />}
       {lancamento.erro && <ErrorBanner error={lancamento.erro} />}
     </>
-  );
-};
-
-interface EstadoDoPlanoProps {
-  carregando: boolean;
-  erro: string | null;
-  onTentarDeNovo: () => void;
-}
-
-const EstadoDoPlano = ({ carregando, erro, onTentarDeNovo }: EstadoDoPlanoProps) => {
-  if (carregando) {
-    return (
-      <p role="status" className="px-1 text-xs font-semibold text-text-dim">
-        Carregando o plano...
-      </p>
-    );
-  }
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <ErrorBanner error={erro} />
-      <button
-        type="button"
-        onClick={onTentarDeNovo}
-        className="mx-4 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-extrabold text-success underline"
-      >
-        Tentar de novo
-      </button>
-    </div>
   );
 };
 

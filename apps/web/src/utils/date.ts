@@ -6,6 +6,23 @@ export function getCurrentMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
+const FORMATO_MES_SAO_PAULO = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+});
+
+/**
+ * O mês corrente (AAAA-MM) em America/Sao_Paulo, o mesmo relógio que a API usa para decidir em que
+ * mês o lazer pode ser liberado (`RelogioSaoPaulo.mesCorrente()`). Fora disso (aparelho em outro
+ * fuso, na virada do mês) `getCurrentMonth` discorda da API.
+ */
+export function mesCorrenteEmSaoPaulo(): string {
+  const partes = FORMATO_MES_SAO_PAULO.formatToParts(new Date());
+  const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}`;
+}
+
 /**
  * Returns today's date in the device's timezone, in YYYY-MM-DD format.
  *

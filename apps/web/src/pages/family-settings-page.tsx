@@ -1,3 +1,4 @@
+import { useMembrosStore } from '@/stores/membros.store';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ErrorBanner } from '@/components/error-banner';
@@ -48,6 +49,8 @@ export const FamilySettingsPage = ({ familiaId }: FamilySettingsPageProps) => {
     try {
       await familiaService.removerMembro(familiaId, usuarioId);
       setMembros((current) => current.filter((m) => m.usuarioId !== usuarioId));
+      // Os chips de "Lazer de quem" e o Extrato leem a lista da store: quem saiu não pode seguir selecionável.
+      useMembrosStore.getState().invalidar();
     } catch {
       setErro('Erro ao remover membro');
     }
@@ -60,7 +63,10 @@ export const FamilySettingsPage = ({ familiaId }: FamilySettingsPageProps) => {
       await familiaService.revisarSolicitacao(id, acao, familiaId);
       setSolicitacoesPendentes((current) => current.filter((s) => s.id !== id));
       // Aprovar cria um membro novo; rejeitar não muda a lista de membros.
-      if (acao === 'aprovar') await carregarMembros();
+      if (acao === 'aprovar') {
+        useMembrosStore.getState().invalidar();
+        await carregarMembros();
+      }
     } catch {
       setErro('Erro ao revisar solicitação');
     }

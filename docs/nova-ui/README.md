@@ -26,13 +26,12 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 
 ## Checkpoint
 
-**Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 quase
-fechada: backend do plano do mês (#198), Planejar com os passos 1 a 3 (#201) e o
-passo 4 com "Lazer de quem" no Lançar (#202) estão mergeados e em dev (v1.0.70);
-o PR do Início (#203, topo com a família, saldo do mês, régua, cartão do plano,
-aviso de limite e últimos lançamentos) está aberto, em revisão do Codex.
-**Próximo passo:** mergear o #203 e escolher o próximo item de "Depois (sem
-data)".
+**Estado em 2026-11-30:** Entregas 1, 2, 3 e 4 concluídas. A Entrega 4 saiu em
+quatro PRs, todos mergeados e em dev (v1.0.71): backend do plano do mês (#198),
+Planejar com os passos 1 a 3 (#201), passo 4 com "Lazer de quem" no Lançar (#202)
+e o Início novo (#203). **Próximo passo:** escolher com o usuário o próximo item
+de [Depois (sem data)](#depois-sem-data); uma entrega nova começa por um desenho
+curto aprovado.
 
 Decisões pendentes com o usuário:
 
@@ -124,6 +123,8 @@ Sai em quatro PRs em sequência: backend do plano do mês; Planejar com os passo
 - [x] 2026-11-30 — Passo 4: lazer de cada um
 - [x] 2026-11-30 — Início: saldo, régua do mês, plano, aviso e últimos lançamentos
 - [x] 2026-11-30 — Lançar: "Lazer de quem" e aviso do mês em que desconta
+- [x] 2026-11-30 — Entrega 4 concluída: #198, #201, #202 e #203 mergeados e em dev
+      (`v1.0.71`)
 
 ### Depois (sem data)
 
@@ -139,6 +140,28 @@ correção:
 
 - A API não tem rota para excluir a conta (`DELETE /auth/account`), que os
   testes E2E tentavam usar para limpar os usuários criados.
+
+Pontos menores da Entrega 4 (PRs #202 e #203), sem correção:
+
+- Uma busca compartilhada de cadastros (categorias, formas de pagamento,
+  famílias) que nunca responde deixa presas as telas que esperam por ela: o
+  cliente HTTP não tem tempo limite em GET.
+- O Início e as outras telas usam o relógio do aparelho para o mês corrente; o
+  passo 4 e o "Continuar no lazer" usam o de São Paulo, como a API. Na virada do
+  mês, num aparelho fora do fuso, os dois podem divergir por algumas horas.
+- O 409 do passo 4 é reconhecido só pelo status (o `ApiError` não guarda o
+  código); a mensagem do desfazer também cita a categoria de Lazer, que não se
+  aplica ali, e o 404 de uma liberação já desfeita por outra pessoa mostra
+  "Tente de novo" sem recarregar o plano.
+- Na régua do mês, a marca de fechamento do cartão fica coberta pela de "hoje"
+  quando caem no mesmo dia; a régua some quando o saldo falha.
+- O Extrato lê o `?mes=` só ao abrir; trocar de mês na tela não atualiza o
+  endereço.
+- Com 429 na abertura do app, a família ativa é descartada e o usuário vai para
+  as boas-vindas.
+- Faltam testes para a troca de despesa para receita com dono do lazer e para a
+  lista de categorias que chega depois de o painel abrir (a lógica foi revisada).
+- `GET /api/dashboard/graficos` ficou sem uso no Web.
 
 Pontos menores do PR do Lançar:
 
@@ -326,6 +349,10 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, PR 4, achado do Codex (2ª rodada): a tela de limites fora do mês corrente é só leitura (sem "Configurar Orçamento", "Adicionar Categoria" nem "editar limite"), porque salvar grava a vigência a partir do mês corrente e vendo outubro mudaria novembro em silêncio; a tela diz "Limites de outubro, só leitura. Para mudar, volte ao mês atual." com o link "Ir para o mês atual" (`/planejar/limites`). A tela não tem desativar.
 - 2026-11-30 — Entrega 4, PR 4, achado do Codex (3ª rodada): o aviso de limite deixa de olhar o `status` da API (que arredonda o percentual a 1 casa e marca `exceeded` a partir de 100) e só inclui a categoria com excesso positivo em centavos (`totalGasto − valorLimite > 0`): R$ 999,60 de R$ 1.000,00 e gasto igual ao limite não avisam, R$ 1.000,01 avisa "em R$ 0,01". A ordem pelo maior excesso e a contagem de "e mais N" usam só os que excedem de verdade.
 - 2026-11-30 — Entrega 4, PR 4, achado do Codex (4ª rodada): o E2E do aviso de limite confere `/planejar/limites?mes=AAAA-MM` do mês corrente (a asserção antiga exigia a URL terminando em `/limites`); os demais specs já tratam o `?mes=` do Extrato (`inicio.spec.ts`) ou chegam a Limites pelo Planejar, sem mês.
+- 2026-11-30 — Entrega 4 concluída: #202 (passo 4 e "Lazer de quem") e #203
+  (Início novo) mergeados e em dev (`v1.0.71`), depois de validação no navegador,
+  revisão, rodadas do Codex até nenhum achado e a suíte E2E inteira (39 testes) no
+  commit final. Os pontos menores que ficaram estão em "Depois (sem data)".
 
 ## Decisões fechadas
 

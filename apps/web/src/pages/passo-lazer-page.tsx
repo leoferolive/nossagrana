@@ -175,7 +175,9 @@ const PaineisDoLazer = ({
       erro={lazer.erro}
       devolverFocoPara={origem}
       onCancelar={onFechar}
-      onConfirmar={() => void concluir(lazer.desfazer(pessoa.usuarioId, 'Lazer desfeito'))}
+      onConfirmar={() =>
+        void concluir(lazer.desfazer(pessoa.usuarioId, pessoa.nome, 'Lazer desfeito'))
+      }
     />
   );
 };

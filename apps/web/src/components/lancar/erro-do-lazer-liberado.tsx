@@ -6,11 +6,12 @@ import { ApiError } from '@/services/api-client';
 
 /**
  * Editar ou excluir a despesa criada pela liberação do lazer responde 409
- * (`LANCAMENTO_DE_LIBERACAO_LAZER`). É o único 409 de `PATCH` e `DELETE` em `/transacoes/:id`
- * (o corpo do erro não chega ao Web: `ApiError` guarda só o status).
+ * `LANCAMENTO_DE_LIBERACAO_LAZER`; outro 409 não é esse caso.
  */
 const ehLazerLiberado = (falha: unknown): boolean =>
-  falha instanceof ApiError && falha.status === 409;
+  falha instanceof ApiError &&
+  falha.status === 409 &&
+  falha.code === 'LANCAMENTO_DE_LIBERACAO_LAZER';
 
 /** A mensagem do 409, com o link para o passo 4 do mês do lançamento (AAAA-MM). */
 const ErroDoLazerLiberado = ({ mes }: { mes: string }) => (

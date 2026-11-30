@@ -342,7 +342,11 @@ describe('Lazer de quem > lançamento liberado pelo plano (409)', () => {
   const MENSAGEM = 'Este é o lazer liberado no plano do mês. Refaça ou desfaça no passo 4.';
 
   it('salvar: mostra a mensagem com o link para o passo 4 no mês do lançamento', async () => {
-    montarEdicao({ onUpdate: vi.fn().mockRejectedValue(new ApiError(409, 'x')) });
+    montarEdicao({
+      onUpdate: vi
+        .fn()
+        .mockRejectedValue(new ApiError(409, 'x', undefined, 'LANCAMENTO_DE_LIBERACAO_LAZER')),
+    });
     fireEvent.click(chip('Salvar alterações'));
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent(MENSAGEM);
@@ -353,7 +357,11 @@ describe('Lazer de quem > lançamento liberado pelo plano (409)', () => {
   });
 
   it('excluir: a mesma mensagem aparece na confirmação de exclusão', async () => {
-    montarEdicao({ onDelete: vi.fn().mockRejectedValue(new ApiError(409, 'x')) });
+    montarEdicao({
+      onDelete: vi
+        .fn()
+        .mockRejectedValue(new ApiError(409, 'x', undefined, 'LANCAMENTO_DE_LIBERACAO_LAZER')),
+    });
     maisOpcoes();
     fireEvent.click(chip('Excluir lançamento'));
     fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }));
@@ -363,6 +371,16 @@ describe('Lazer de quem > lançamento liberado pelo plano (409)', () => {
       ),
     );
     expect(screen.getByRole('link', { name: 'Abrir o passo 4' })).toBeInTheDocument();
+  });
+
+  it('outro 409, de outro código, não vira a mensagem do lazer liberado', async () => {
+    montarEdicao({
+      onUpdate: vi.fn().mockRejectedValue(new ApiError(409, 'x', undefined, 'OUTRO')),
+    });
+    fireEvent.click(chip('Salvar alterações'));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).not.toHaveTextContent(MENSAGEM);
+    expect(screen.queryByRole('link', { name: 'Abrir o passo 4' })).not.toBeInTheDocument();
   });
 
   it('outro erro continua com a mensagem genérica', async () => {

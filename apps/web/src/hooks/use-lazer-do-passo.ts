@@ -12,18 +12,41 @@ interface Opcoes {
 }
 
 const FALHA_PADRAO = 'Não foi possível concluir. Tente de novo.';
-const FALHA_DE_CONFLITO =
-  'Só o mês corrente libera o lazer, a família precisa ter uma categoria de Lazer ativa e outra liberação pode estar em andamento. Atualizamos o plano; confira e tente de novo.';
 const FALHA_DE_PERMISSAO = 'Só quem administra a família pode editar o direito.';
 
-/**
- * A API distingue os 409 por código (`MES_FECHADO_PARA_LAZER`, `CATEGORIA_LAZER_AUSENTE`, disputa
- * de lock), mas o `ApiError` guarda só o status: a mensagem cobre as causas e o plano recarrega.
- */
-const mensagemDeFalha = (erro: unknown, aoNegar: string): string => {
+/** Mensagem por código da API (`error.code`); código desconhecido cai na genérica. */
+const MENSAGEM_POR_CODIGO: Record<string, string> = {
+  MES_FECHADO_PARA_LAZER: 'O mês virou: só o mês corrente libera o lazer. Atualizamos o plano.',
+  CATEGORIA_LAZER_AUSENTE:
+    'A família precisa ter uma categoria de Lazer ativa para liberar o lazer. Crie uma em Categorias e tente de novo.',
+  LIBERACAO_DUPLICADA:
+    'Essa pessoa já tem lazer liberado neste mês. Atualizamos o plano; confira e tente de novo.',
+  APENAS_ADMIN: 'Só quem administra a família pode fazer isso.',
+};
+
+const mensagemDeFalha = (erro: unknown, aoNegar: string, nome: string | undefined): string => {
   if (!(erro instanceof ApiError)) return FALHA_PADRAO;
-  if (erro.status === 403) return aoNegar;
-  return erro.status === 409 ? FALHA_DE_CONFLITO : FALHA_PADRAO;
+  if (erro.code === 'LIBERACAO_NAO_ENCONTRADA' && nome) {
+    return `O lazer de ${nome} já tinha sido desfeito.`;
+  }
+  if (erro.code && MENSAGEM_POR_CODIGO[erro.code]) return MENSAGEM_POR_CODIGO[erro.code];
+  return erro.status === 403 ? aoNegar : FALHA_PADRAO;
+};
+
+/** Falhas que indicam plano defasado (mês virou, liberação já feita ou já desfeita): recarrega. */
+const PLANO_DEFASADO = new Set([
+  'MES_FECHADO_PARA_LAZER',
+  'LIBERACAO_DUPLICADA',
+  'LIBERACAO_NAO_ENCONTRADA',
+]);
+const planoDefasado = (falha: unknown): boolean =>
+  falha instanceof ApiError &&
+  (falha.status === 409 || (falha.code !== undefined && PLANO_DEFASADO.has(falha.code)));
+
+/** A mensagem da falha; plano defasado (mês virou, liberação já feita ou desfeita) também recarrega. */
+const registrarFalha = (falha: unknown, aoNegar: string, nome: string | undefined): string => {
+  if (planoDefasado(falha)) useTransacaoStore.getState().sinalizarMudanca();
+  return mensagemDeFalha(falha, aoNegar, nome);
 };
 
 /**
@@ -41,7 +64,7 @@ export const useLazerDoPasso = ({ familiaId, mes }: Opcoes) => {
   const executar = async (
     acao: () => Promise<unknown>,
     aviso: string | null,
-    aoNegar = FALHA_PADRAO,
+    { aoNegar = FALHA_PADRAO, nome }: { aoNegar?: string; nome?: string } = {},
   ): Promise<boolean> => {
     if (travado.current) return false;
     travado.current = true;
@@ -53,11 +76,7 @@ export const useLazerDoPasso = ({ familiaId, mes }: Opcoes) => {
       if (aviso) useAvisoStore.getState().mostrar({ mensagem: aviso });
       return true;
     } catch (falha) {
-      setErro(mensagemDeFalha(falha, aoNegar));
-      // Conflito: o plano mudou (ou o mês virou) por baixo da tela; recarrega para mostrar o real.
-      if (falha instanceof ApiError && falha.status === 409) {
-        useTransacaoStore.getState().sinalizarMudanca();
-      }
+      setErro(registrarFalha(falha, aoNegar, nome));
       return false;
     } finally {
       travado.current = false;
@@ -74,13 +93,11 @@ export const useLazerDoPasso = ({ familiaId, mes }: Opcoes) => {
         () => planoMesService.liberarLazer(mes, usuarioIds, familiaId, novaChaveIdempotencia()),
         aviso,
       ),
-    desfazer: (usuarioId: string, aviso: string) =>
-      executar(() => planoMesService.desfazerLazer(usuarioId, mes, familiaId), aviso),
+    desfazer: (usuarioId: string, nome: string, aviso: string) =>
+      executar(() => planoMesService.desfazerLazer(usuarioId, mes, familiaId), aviso, { nome }),
     definirDireito: (usuarioId: string, valor: string) =>
-      executar(
-        () => planoMesService.definirDireito(usuarioId, valor, familiaId),
-        null,
-        FALHA_DE_PERMISSAO,
-      ),
+      executar(() => planoMesService.definirDireito(usuarioId, valor, familiaId), null, {
+        aoNegar: FALHA_DE_PERMISSAO,
+      }),
   };
 };

@@ -149,10 +149,6 @@ Pontos menores da Entrega 4 (PRs #202 e #203), sem correção:
 - O Início e as outras telas usam o relógio do aparelho para o mês corrente; o
   passo 4 e o "Continuar no lazer" usam o de São Paulo, como a API. Na virada do
   mês, num aparelho fora do fuso, os dois podem divergir por algumas horas.
-- O 409 do passo 4 é reconhecido só pelo status (o `ApiError` não guarda o
-  código); a mensagem do desfazer também cita a categoria de Lazer, que não se
-  aplica ali, e o 404 de uma liberação já desfeita por outra pessoa mostra
-  "Tente de novo" sem recarregar o plano.
 - Na régua do mês, a marca de fechamento do cartão fica coberta pela de "hoje"
   quando caem no mesmo dia; a régua some quando o saldo falha.
 - O Extrato lê o `?mes=` só ao abrir; trocar de mês na tela não atualiza o
@@ -353,6 +349,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
   (Início novo) mergeados e em dev (`v1.0.71`), depois de validação no navegador,
   revisão, rodadas do Codex até nenhum achado e a suíte E2E inteira (39 testes) no
   commit final. Os pontos menores que ficaram estão em "Depois (sem data)".
+- 2026-11-30 — Entrega 4, pontos menores: o `ApiError` guarda o `code` do envelope de erro da API; o passo 4 mostra a mensagem por código (mês virou, categoria de Lazer ausente, liberação duplicada, só admin), o desfazer não cita a categoria e o 404 diz "O lazer de <nome> já tinha sido desfeito" e recarrega o plano; o Lançar só trata como lazer liberado o 409 `LANCAMENTO_DE_LIBERACAO_LAZER`. Código desconhecido mantém a mensagem genérica; um 409 sem código (disputa de lock) também, e recarrega o plano.
 
 ## Decisões fechadas
 

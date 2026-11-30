@@ -98,7 +98,7 @@ describe('useLazerDoPasso > desfazer e direito', () => {
   it('desfaz o lazer da pessoa no mês e sinaliza', async () => {
     const { result } = montar();
     await act(async () => {
-      await result.current.desfazer('u1', 'Lazer desfeito');
+      await result.current.desfazer('u1', 'Ana', 'Lazer desfeito');
     });
     expect(planoMesService.desfazerLazer).toHaveBeenCalledWith('u1', '2026-11', 'f1');
     expect(useTransacaoStore.getState().versao).toBe(1);
@@ -122,15 +122,74 @@ describe('useLazerDoPasso > desfazer e direito', () => {
     expect(result.current.erro).toBe('Só quem administra a família pode editar o direito.');
   });
 
-  it('409 (mês virou, categoria de Lazer ausente ou disputa): mensagem acionável e o plano recarrega', async () => {
+  it('409 sem código (disputa de lock): mensagem genérica e o plano recarrega', async () => {
     vi.mocked(planoMesService.liberarLazer).mockRejectedValue(new ApiError(409, 'x'));
     const { result } = montar();
     await act(async () => {
       await result.current.liberar(['u1'], 'ok');
     });
-    expect(result.current.erro).toMatch(/mês corrente/);
-    expect(result.current.erro).toMatch(/categoria de Lazer/);
-    expect(result.current.erro).toMatch(/Atualizamos o plano/);
+    expect(result.current.erro).toBe('Não foi possível concluir. Tente de novo.');
+    expect(useTransacaoStore.getState().versao).toBe(1);
+  });
+
+  it.each([
+    ['MES_FECHADO_PARA_LAZER', /O mês virou: só o mês corrente libera o lazer/],
+    ['CATEGORIA_LAZER_AUSENTE', /categoria de Lazer ativa/],
+    ['LIBERACAO_DUPLICADA', /já tem lazer liberado/],
+  ])('409 %s: mensagem própria e o plano recarrega', async (code, mensagem) => {
+    vi.mocked(planoMesService.liberarLazer).mockRejectedValue(
+      new ApiError(409, 'x', undefined, code),
+    );
+    const { result } = montar();
+    await act(async () => {
+      await result.current.liberar(['u1'], 'ok');
+    });
+    expect(result.current.erro).toMatch(mensagem);
+    expect(useTransacaoStore.getState().versao).toBe(1);
+  });
+
+  it('409 de código desconhecido mantém a mensagem genérica', async () => {
+    vi.mocked(planoMesService.liberarLazer).mockRejectedValue(
+      new ApiError(409, 'x', undefined, 'NOVO_CODIGO'),
+    );
+    const { result } = montar();
+    await act(async () => {
+      await result.current.liberar(['u1'], 'ok');
+    });
+    expect(result.current.erro).toBe('Não foi possível concluir. Tente de novo.');
+  });
+
+  it('403 APENAS_ADMIN diz que só quem administra a família pode', async () => {
+    vi.mocked(planoMesService.liberarLazer).mockRejectedValue(
+      new ApiError(403, 'x', undefined, 'APENAS_ADMIN'),
+    );
+    const { result } = montar();
+    await act(async () => {
+      await result.current.liberar(['u1'], 'ok');
+    });
+    expect(result.current.erro).toMatch(/Só quem administra a família/);
+  });
+
+  it('desfazer: o 409 não cita a categoria de Lazer', async () => {
+    vi.mocked(planoMesService.desfazerLazer).mockRejectedValue(
+      new ApiError(409, 'x', undefined, 'MES_FECHADO_PARA_LAZER'),
+    );
+    const { result } = montar();
+    await act(async () => {
+      await result.current.desfazer('u1', 'Ana', 'ok');
+    });
+    expect(result.current.erro).not.toMatch(/categoria/i);
+  });
+
+  it('desfazer: o 404 diz que já tinha sido desfeito e recarrega o plano', async () => {
+    vi.mocked(planoMesService.desfazerLazer).mockRejectedValue(
+      new ApiError(404, 'x', undefined, 'LIBERACAO_NAO_ENCONTRADA'),
+    );
+    const { result } = montar();
+    await act(async () => {
+      await result.current.desfazer('u1', 'Ana', 'ok');
+    });
+    expect(result.current.erro).toBe('O lazer de Ana já tinha sido desfeito.');
     expect(useTransacaoStore.getState().versao).toBe(1);
   });
 
@@ -138,7 +197,7 @@ describe('useLazerDoPasso > desfazer e direito', () => {
     vi.mocked(planoMesService.desfazerLazer).mockRejectedValue(new Error('x'));
     const { result } = montar();
     await act(async () => {
-      await result.current.desfazer('u1', 'ok');
+      await result.current.desfazer('u1', 'Ana', 'ok');
     });
     act(() => result.current.limparErro());
     expect(result.current.erro).toBeNull();

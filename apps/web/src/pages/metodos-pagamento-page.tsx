@@ -10,6 +10,7 @@ import { CAMPO_CLASSES } from '../components/ui/campo-classes';
 import { IconAdicionar, IconCartao, IconDinheiro, IconPix } from '../components/icons';
 import { CAMINHOS, caminhoDaFatura } from '../routes/caminhos';
 import { useNavegacao } from '../routes/use-navegacao';
+import { mesCorrenteEmSaoPaulo } from '../utils/date';
 
 interface MetodosPagamentoPageProps {
   familiaId: string;
@@ -49,18 +50,6 @@ const TIPO_ICON_BG: Record<TipoMetodo, string> = {
   pix: 'bg-accent-soft',
   dinheiro: 'bg-accent-soft',
 };
-
-/** Mês da fatura aberta a partir do cartão: o corrente no fuso da família (AAAA-MM). */
-const mesCorrenteEmSaoPaulo = (): string =>
-  new Intl.DateTimeFormat('pt-BR', {
-    year: 'numeric',
-    month: '2-digit',
-    timeZone: 'America/Sao_Paulo',
-  })
-    .format(new Date())
-    .split('/')
-    .reverse()
-    .join('-');
 
 export const MetodosPagamentoPage = ({ familiaId }: MetodosPagamentoPageProps) => {
   const { irParaCaminho } = useNavegacao();

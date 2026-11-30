@@ -5,16 +5,20 @@ import { montarRegua, type MarcaDoDia } from '../../utils/regua-do-mes';
 
 interface ReguaDoMesProps {
   mes: string;
-  /** Hoje (AAAA-MM-DD), no relógio local. */
+  /** Hoje (AAAA-MM-DD), no fuso de São Paulo. */
   hoje: string;
-  receitas: string;
-  despesas: string;
+  /** Totais do mês; `null` com o resumo em erro: some a barra, ficam as marcas e as legendas. */
+  receitas: string | null;
+  despesas: string | null;
   cartoes: CartaoDoLazer[];
 }
 
-/** Hoje é a marca alta em verde, o fechamento do cartão a média em azul e o resto, 8px. */
+/**
+ * Hoje é a marca alta em verde (com um anel azul quando um cartão fecha hoje), o fechamento do
+ * cartão a média em azul e o resto, 8px.
+ */
 const classesDaMarca = ({ tipo, fechamento }: MarcaDoDia): string => {
-  if (tipo === 'hoje') return 'h-3.5 bg-success';
+  if (tipo === 'hoje') return fechamento ? 'h-3.5 bg-success ring-2 ring-info' : 'h-3.5 bg-success';
   if (fechamento) return 'h-[11px] bg-info';
   return `h-2 ${tipo === 'passado' ? 'bg-regua-passado' : 'bg-regua-futuro'}`;
 };
@@ -33,12 +37,14 @@ export const ReguaDoMes = ({ mes, hoje, receitas, despesas, cartoes }: ReguaDoMe
   return (
     <section className="px-5">
       <div role="img" aria-label={regua.nomeAcessivel} className="flex flex-col gap-2.5">
-        <div className="h-2 overflow-hidden rounded-full bg-regua-trilho" aria-hidden="true">
-          <div
-            className="h-full rounded-full bg-warning-fill"
-            style={{ width: `${regua.preenchimento}%` }}
-          />
-        </div>
+        {regua.preenchimento !== null && (
+          <div className="h-2 overflow-hidden rounded-full bg-regua-trilho" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-warning-fill"
+              style={{ width: `${regua.preenchimento}%` }}
+            />
+          </div>
+        )}
         <div className="flex h-3.5 items-center gap-[3px]" aria-hidden="true">
           {regua.marcas.map((marca) => (
             <span
@@ -50,7 +56,7 @@ export const ReguaDoMes = ({ mes, hoje, receitas, despesas, cartoes }: ReguaDoMe
       </div>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-xs font-semibold text-text-dim">
         <span>{legenda.dia}</span>
-        <span>{legenda.gasto}</span>
+        {legenda.gasto && <span>{legenda.gasto}</span>}
       </div>
       {legenda.fechamento && (
         <p className="mt-0.5 text-xs font-semibold text-info">{legenda.fechamento}</p>

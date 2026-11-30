@@ -1,10 +1,6 @@
-import type {
-  DashboardGraficosResponse,
-  DashboardOrcamentoItem,
-  DashboardResumoResponse,
-} from '@nossagrana/types';
+import type { DashboardOrcamentoItem, DashboardResumoResponse } from '@nossagrana/types';
 
-import { diasNoMes, mesAnterior } from '../../utils/date.js';
+import { mesAnterior } from '../../utils/date.js';
 import type { DashboardRepository } from './dashboard.types.js';
 
 function calcularStatus(percentual: number): 'ok' | 'warning' | 'exceeded' {
@@ -59,34 +55,6 @@ export class DashboardService {
         ? { mesReferencia: mesPrev, ...resumoPrev, fonteSnapshot: false }
         : null,
     };
-  }
-
-  async getGraficos(familiaId: string, mesReferencia: string): Promise<DashboardGraficosResponse> {
-    const [categoriasRaw, diasRaw] = await Promise.all([
-      this.repo.getDistribuicaoCategorias(familiaId, mesReferencia),
-      this.repo.getTransacoesPorDia(familiaId, mesReferencia),
-    ]);
-
-    // Calcula percentual (guard: soma zero → return [])
-    const somaTotal = categoriasRaw.reduce((acc, c) => acc + parseFloat(c.total), 0);
-    const distribuicaoCategorias =
-      somaTotal === 0
-        ? []
-        : categoriasRaw.map((c) => ({
-            ...c,
-            percentual: Math.round((parseFloat(c.total) / somaTotal) * 1000) / 10,
-          }));
-
-    // Preenche array denso
-    const totalDias = diasNoMes(mesReferencia);
-    const [ano, mes] = mesReferencia.split('-');
-    const diasMap = new Map(diasRaw.map((d) => [d.dia, d]));
-    const evolucaoDiaria = Array.from({ length: totalDias }, (_, i) => {
-      const dia = `${ano}-${mes}-${String(i + 1).padStart(2, '0')}`;
-      return diasMap.get(dia) ?? { dia, totalDespesas: '0.00', totalReceitas: '0.00' };
-    });
-
-    return { distribuicaoCategorias, evolucaoDiaria };
   }
 
   async getOrcamento(familiaId: string, mesReferencia: string): Promise<DashboardOrcamentoItem[]> {

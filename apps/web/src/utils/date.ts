@@ -1,39 +1,38 @@
-/**
- * Returns the current month in YYYY-MM format.
- */
-export function getCurrentMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
-
-const FORMATO_MES_SAO_PAULO = new Intl.DateTimeFormat('en-CA', {
+const FORMATO_DATA_SAO_PAULO = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Sao_Paulo',
   year: 'numeric',
   month: '2-digit',
+  day: '2-digit',
 });
 
-/**
- * O mês corrente (AAAA-MM) em America/Sao_Paulo, o mesmo relógio que a API usa para decidir em que
- * mês o lazer pode ser liberado (`RelogioSaoPaulo.mesCorrente()`). Fora disso (aparelho em outro
- * fuso, na virada do mês) `getCurrentMonth` discorda da API.
- */
-export function mesCorrenteEmSaoPaulo(): string {
-  const partes = FORMATO_MES_SAO_PAULO.formatToParts(new Date());
+/** A data de hoje (AAAA-MM-DD) em America/Sao_Paulo, sem depender do fuso do aparelho. */
+function hojeEmSaoPaulo(): string {
+  const partes = FORMATO_DATA_SAO_PAULO.formatToParts(new Date());
   const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? '';
-  return `${valor('year')}-${valor('month')}`;
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
 }
 
 /**
- * Returns today's date in the device's timezone, in YYYY-MM-DD format.
- *
- * Uses the local getters because `toISOString()` returns the UTC date; after
- * 21h in America/Sao_Paulo (GMT-3) that is already the next day.
+ * O mês corrente (AAAA-MM) em America/Sao_Paulo, o mesmo relógio da API (por exemplo,
+ * `RelogioSaoPaulo.mesCorrente()` na liberação do lazer). É a única implementação do "mês corrente"
+ * do app: `getCurrentMonth` só a chama.
+ */
+export function mesCorrenteEmSaoPaulo(): string {
+  return hojeEmSaoPaulo().slice(0, 7);
+}
+
+/** Returns the current month in YYYY-MM format, no fuso de São Paulo (como a API). */
+export function getCurrentMonth(): string {
+  return mesCorrenteEmSaoPaulo();
+}
+
+/**
+ * Returns today's date in YYYY-MM-DD format, no fuso de São Paulo (como a API), e não o do
+ * aparelho nem a data UTC de `toISOString()` (que depois das 21h em São Paulo já é o dia seguinte).
+ * O nome ficou por compatibilidade.
  */
 export function getTodayLocalISO(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+  return hojeEmSaoPaulo();
 }
 
 /**

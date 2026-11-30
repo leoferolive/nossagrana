@@ -213,6 +213,54 @@ describe('ExtratoPage', () => {
     expect(screen.getByText('Novembro de 2026')).toBeInTheDocument();
   });
 
+  describe('o mês no endereço', () => {
+    const montar = (entrada: string) => {
+      listaDoMes();
+      renderPagina(
+        <ExtratoPage familiaId="f1" onNovaTransacao={vi.fn()} onEditarTransacao={vi.fn()} />,
+        entrada,
+      );
+    };
+    const local = () => screen.getByTestId('sonda-local');
+
+    it('trocar de mês grava ?mes= substituindo a entrada: voltar não percorre os meses', async () => {
+      montar('/extrato');
+      await screen.findByText('Nenhum lançamento em novembro');
+      fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+      await screen.findByText('Nenhum lançamento em outubro');
+      expect(local()).toHaveTextContent('/extrato?mes=2026-10');
+      fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+      await screen.findByText('Nenhum lançamento em setembro');
+      expect(local()).toHaveTextContent('/extrato?mes=2026-09');
+      // As trocas substituíram a entrada: o histórico só tem o ponto de partida.
+      fireEvent.click(screen.getByRole('button', { name: 'Sonda: histórico para trás' }));
+      expect(local()).toHaveTextContent(/^\/extrato\?mes=2026-09$/);
+    });
+
+    it('voltar ao mês corrente tira o parâmetro', async () => {
+      montar('/extrato?mes=2026-10');
+      await screen.findByText('Nenhum lançamento em outubro');
+      fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+      await screen.findByText('Nenhum lançamento em novembro');
+      expect(local()).toHaveTextContent(/^\/extrato$/);
+    });
+
+    it('preserva ?lancar= ao trocar de mês', async () => {
+      montar('/extrato?lancar=nova');
+      await screen.findByText('Nenhum lançamento em novembro');
+      fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+      await screen.findByText('Nenhum lançamento em outubro');
+      expect(local()).toHaveTextContent('lancar=nova');
+      expect(local()).toHaveTextContent('mes=2026-10');
+    });
+
+    it('o endereço manda: mudar o ?mes= de fora muda o mês da tela', async () => {
+      montar('/extrato?mes=2026-10');
+      await screen.findByText('Nenhum lançamento em outubro');
+      expect(screen.getByText('Outubro de 2026')).toBeInTheDocument();
+    });
+  });
+
   it('tocar numa linha abre a edição daquela transação', async () => {
     const t = T({ descricao: 'Mercado' });
     listaDoMes(t);

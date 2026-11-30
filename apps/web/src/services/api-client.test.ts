@@ -312,6 +312,43 @@ describe('ApiClient', () => {
     expect(erro).toMatchObject({ status: 429, retryAfterMs: 7000 });
   });
 
+  it('guarda o code do envelope { error: { message, code } } no ApiError', async () => {
+    const corpo = JSON.stringify({ error: { message: 'x', code: 'MES_FECHADO_PARA_LAZER' } });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(corpo, { status: 409 }));
+    const apiClient = new ApiClient({
+      baseUrl: 'http://localhost:3000',
+      fetchFn: fetchMock,
+      getAccessToken: () => tokenState.accessToken,
+      setAccessToken: vi.fn(),
+      clearSession: vi.fn(),
+    });
+
+    const erro = await apiClient.request('/x').catch((err: unknown) => err);
+
+    expect(erro).toMatchObject({ status: 409, code: 'MES_FECHADO_PARA_LAZER' });
+  });
+
+  it('erro sem corpo JSON (ou sem code) fica sem código', async () => {
+    const respostas = [
+      new Response('<html>', { status: 502 }),
+      new Response(JSON.stringify({ message: 'x' }), { status: 409 }),
+    ];
+    const fetchMock = vi.fn().mockImplementation(async () => respostas.shift());
+    const apiClient = new ApiClient({
+      baseUrl: 'http://localhost:3000',
+      fetchFn: fetchMock,
+      getAccessToken: () => tokenState.accessToken,
+      setAccessToken: vi.fn(),
+      clearSession: vi.fn(),
+    });
+
+    const primeiro = await apiClient.request('/x').catch((err: unknown) => err);
+    const segundo = await apiClient.request('/x').catch((err: unknown) => err);
+
+    expect(primeiro).toMatchObject({ status: 502, code: undefined });
+    expect(segundo).toMatchObject({ status: 409, code: undefined });
+  });
+
   it('erro sem Retry-After (ou inválido) deixa retryAfterMs indefinido', async () => {
     const fetchMock = vi
       .fn()

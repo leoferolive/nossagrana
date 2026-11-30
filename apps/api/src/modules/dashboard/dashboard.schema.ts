@@ -1,5 +1,4 @@
 import {
-  dashboardGraficosResponseSchema,
   dashboardOrcamentoResponseSchema,
   dashboardQuerySchema,
   dashboardResumoResponseSchema,
@@ -15,15 +14,6 @@ export const dashboardResumoSchema = {
   querystring: dashboardQuerySchema,
   response: {
     200: dashboardResumoResponseSchema,
-    400: errorSchemas[400],
-    401: errorSchemas[401],
-  },
-};
-
-export const dashboardGraficosSchema = {
-  querystring: dashboardQuerySchema,
-  response: {
-    200: dashboardGraficosResponseSchema,
     400: errorSchemas[400],
     401: errorSchemas[401],
   },

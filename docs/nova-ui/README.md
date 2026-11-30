@@ -141,28 +141,6 @@ correção:
 - A API não tem rota para excluir a conta (`DELETE /auth/account`), que os
   testes E2E tentavam usar para limpar os usuários criados.
 
-Pontos menores da Entrega 4 (PRs #202 e #203), sem correção:
-
-- Uma busca compartilhada de cadastros (categorias, formas de pagamento,
-  famílias) que nunca responde deixa presas as telas que esperam por ela: o
-  cliente HTTP não tem tempo limite em GET.
-- O Início e as outras telas usam o relógio do aparelho para o mês corrente; o
-  passo 4 e o "Continuar no lazer" usam o de São Paulo, como a API. Na virada do
-  mês, num aparelho fora do fuso, os dois podem divergir por algumas horas.
-- O 409 do passo 4 é reconhecido só pelo status (o `ApiError` não guarda o
-  código); a mensagem do desfazer também cita a categoria de Lazer, que não se
-  aplica ali, e o 404 de uma liberação já desfeita por outra pessoa mostra
-  "Tente de novo" sem recarregar o plano.
-- Na régua do mês, a marca de fechamento do cartão fica coberta pela de "hoje"
-  quando caem no mesmo dia; a régua some quando o saldo falha.
-- O Extrato lê o `?mes=` só ao abrir; trocar de mês na tela não atualiza o
-  endereço.
-- Com 429 na abertura do app, a família ativa é descartada e o usuário vai para
-  as boas-vindas.
-- Faltam testes para a troca de despesa para receita com dono do lazer e para a
-  lista de categorias que chega depois de o painel abrir (a lógica foi revisada).
-- `GET /api/dashboard/graficos` ficou sem uso no Web.
-
 Pontos menores do PR do Lançar:
 
 - Com o painel aberto, tocar no microfone e usar o voltar do navegador fecha o
@@ -353,6 +331,15 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
   (Início novo) mergeados e em dev (`v1.0.71`), depois de validação no navegador,
   revisão, rodadas do Codex até nenhum achado e a suíte E2E inteira (39 testes) no
   commit final. Os pontos menores que ficaram estão em "Depois (sem data)".
+- 2026-11-30 — Entrega 4, pontos menores: o `ApiError` guarda o `code` do envelope de erro da API; o passo 4 mostra a mensagem por código (mês virou, categoria de Lazer ausente, liberação duplicada, só admin), o desfazer não cita a categoria e o 404 diz "O lazer de <nome> já tinha sido desfeito" e recarrega o plano; o Lançar só trata como lazer liberado o 409 `LANCAMENTO_DE_LIBERACAO_LAZER`. Código desconhecido mantém a mensagem genérica; um 409 sem código (disputa de lock) também, e recarrega o plano.
+- 2026-11-30 — Entrega 4, pontos menores: `getCurrentMonth` e `getTodayLocalISO` passam a ler o relógio de America/Sao_Paulo, e `mesCorrenteEmSaoPaulo` é a única implementação do mês corrente (a cópia local da página de métodos de pagamento saiu); o Lançar, as pílulas de mês, o Início, a régua, o Extrato, as categorias mais usadas e a data de "hoje" da entrada por voz seguem o mesmo relógio da API.
+- 2026-11-30 — Entrega 4, pontos menores: a busca compartilhada de cadastros (categorias, formas de pagamento, famílias) rejeita após 15 s e libera a chave em voo, então a próxima chamada vai de novo à API. Desvio do plano: o tempo limite é uma corrida no próprio `cadastros-da-familia.ts` (sem mexer nas assinaturas dos serviços), então a requisição pendurada não é abortada, só deixa de segurar as telas.
+- 2026-11-30 — Entrega 4, pontos menores: a marca de hoje leva o fechamento do cartão (anel `info` sobre o verde) e a legenda diz "Hoje fecha o <cartão>" ou "Hoje fecham N cartões"; com o resumo em erro a régua continua com as marcas e as legendas do dia e do fechamento, sem a barra nem a porcentagem, e o nome acessível acompanha ("Hoje é o dia 14 de 30 do mês").
+- 2026-11-30 — Entrega 4, pontos menores: o mês do Extrato mora no endereço: trocar de mês na pílula substitui a entrada do histórico com `?mes=AAAA-MM` (o mês corrente sai do endereço e `?lancar=` é preservado), então o voltar do navegador não percorre os meses.
+- 2026-11-30 — Entrega 4, pontos menores: conferido que a abertura já mantinha a família ativa em 429, 5xx, rede fora e tempo esgotado de `/familias/minhas` (só uma resposta 200 sem a família persistida a descarta) e que o 429 no refresh deixa a família intacta no storage; o item estava defasado, então esta tarefa só acrescentou os testes que travam o comportamento (200 sem a família, 429, 503, 500, 429 real do `ApiClient`, 429 no refresh). Nenhum código de produção mudou.
+- 2026-11-30 — Entrega 4, pontos menores: testes do Lançar para a troca de despesa de lazer para receita (o PATCH limpa o dono) e para a lista de categorias que chega depois de o painel abrir (antes, nada de dono no corpo nem chips de lazer; depois, o comportamento normal). Saiu `GET /api/dashboard/graficos` com serviço, repositório (InMemory e Drizzle), schema, testes e os tipos de `packages/types` que só ela usava; nenhuma chamada em `apps/web`, `apps/e2e` nem nos manifests. Nenhuma migration.
+- 2026-11-30 — Entrega 4, pontos menores, achados da validação: o desfazer do passo 4 que responde 404 (já desfeito por outra pessoa) fecha o painel, devolve o foco e mostra "O lazer de <nome> já tinha sido desfeito." fora dele, com o plano recarregado; o nome acessível da régua do mês passa a incluir a frase de fechamento da legenda ("Dia 25 fecha o Nubank" / "Hoje fecha o ...").
+- 2026-11-30 — Entrega 4, pontos menores, achado da revisão: `POST /api/plano-mes/lazer` listava como 409 só o mês fechado, a categoria de Lazer ausente e o conflito de lock, então `LIBERACAO_DUPLICADA` virava 500 de serialização e o Web nunca via o código; o schema passa a declarar o código e um teste de rota força a duplicata (409 com `code`). As demais respostas do plano do mês e as de PATCH/DELETE de transação já declaravam seus códigos. No Web, `FAMILIA_SEM_ACESSO` no direito diz que falta acesso à família (não "só quem administra") e os comentários de "relógio local" falam do fuso de São Paulo.
 
 ## Decisões fechadas
 

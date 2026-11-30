@@ -8,25 +8,26 @@ type SituacaoDoMes = 'passado' | 'corrente' | 'futuro';
 export interface MarcaDoDia {
   dia: number;
   tipo: 'passado' | 'hoje' | 'futuro';
-  /** Dia em que fecha a fatura de algum cartão ainda por vir (nunca o de hoje, que segue "hoje"). */
+  /** Dia em que fecha a fatura de algum cartão, de hoje em diante (hoje inclusive: a marca de hoje também leva o fechamento). */
   fechamento: boolean;
 }
 
 interface DadosDaRegua {
-  /** 0 a 100: quanto da renda do mês já saiu, limitado ao total. */
-  preenchimento: number;
+  /** 0 a 100: quanto da renda do mês já saiu, limitado ao total; `null` sem o resumo do mês (sem barra). */
+  preenchimento: number | null;
   marcas: MarcaDoDia[];
-  legenda: { dia: string; gasto: string; fechamento: string | null };
+  legenda: { dia: string; gasto: string | null; fechamento: string | null };
   nomeAcessivel: string;
 }
 
 interface EntradaDaRegua {
   /** Mês em foco (AAAA-MM). */
   mes: string;
-  /** Hoje (AAAA-MM-DD), no relógio local do aparelho. */
+  /** Hoje (AAAA-MM-DD), no fuso de São Paulo (`getTodayLocalISO`). */
   hoje: string;
-  receitas: string;
-  despesas: string;
+  /** Totais do mês; `null` quando o resumo falhou: a régua segue, sem a barra nem a porcentagem. */
+  receitas: string | null;
+  despesas: string | null;
   /** Cartões de crédito ativos; os sem dia de fechamento são ignorados. */
   cartoes: CartaoDoLazer[];
 }
@@ -61,13 +62,14 @@ const fechamentosPorVir = (entrada: EntradaDaRegua, diaDeHoje: number) => {
   return porDia;
 };
 
-const textoDoFechamento = (porDia: Map<number, string[]>): string | null => {
+const textoDoFechamento = (porDia: Map<number, string[]>, diaDeHoje: number): string | null => {
   const primeiro = Math.min(...porDia.keys());
   const nomes = porDia.get(primeiro);
   if (!nomes) return null;
+  const quando = primeiro === diaDeHoje ? 'Hoje' : `Dia ${primeiro}`;
   return nomes.length === 1
-    ? `Dia ${primeiro} fecha o ${nomes[0]}`
-    : `Dia ${primeiro} fecham ${nomes.length} cartões`;
+    ? `${quando} fecha o ${nomes[0]}`
+    : `${quando} fecham ${nomes.length} cartões`;
 };
 
 const marcarOsDias = (
@@ -80,13 +82,14 @@ const marcarOsDias = (
     const dia = indice + 1;
     if (situacao === 'passado') return { dia, tipo: 'passado', fechamento: false };
     if (situacao === 'futuro') return { dia, tipo: 'futuro', fechamento: porDia.has(dia) };
-    if (dia === diaDeHoje) return { dia, tipo: 'hoje', fechamento: false };
+    if (dia === diaDeHoje) return { dia, tipo: 'hoje', fechamento: porDia.has(dia) };
     return { dia, tipo: dia < diaDeHoje ? 'passado' : 'futuro', fechamento: porDia.has(dia) };
   });
 };
 
 /** Fração do que entrou que já saiu e o texto dela; sem receitas não há o que dividir. */
-const gastoDoMes = (receitas: string, despesas: string) => {
+const gastoDoMes = (receitas: string | null, despesas: string | null) => {
+  if (receitas === null || despesas === null) return { preenchimento: null, texto: null };
   const entrou = decimalParaCentavos(receitas);
   if (entrou <= 0) return { preenchimento: 0, texto: 'Sem receitas lançadas' };
   const saiu = decimalParaCentavos(despesas);
@@ -121,14 +124,21 @@ export const montarRegua = (entrada: EntradaDaRegua): DadosDaRegua => {
       ? new Map<number, string[]>()
       : fechamentosPorVir(entrada, situacao === 'corrente' ? Number(entrada.hoje.slice(8, 10)) : 1);
   const { preenchimento, texto } = gastoDoMes(entrada.receitas, entrada.despesas);
+  const fechamento =
+    situacao === 'corrente' && porDia.size > 0
+      ? textoDoFechamento(porDia, Number(entrada.hoje.slice(8, 10)))
+      : null;
+  const resumo = texto
+    ? `${texto}; ${dicaDoDia(entrada, situacao)}`
+    : maiuscula(dicaDoDia(entrada, situacao));
   return {
     preenchimento,
     marcas: marcarOsDias(entrada, situacao, porDia),
     legenda: {
       dia: legendaDoDia(entrada, situacao),
       gasto: texto,
-      fechamento: situacao === 'corrente' && porDia.size > 0 ? textoDoFechamento(porDia) : null,
+      fechamento,
     },
-    nomeAcessivel: `${texto}; ${dicaDoDia(entrada, situacao)}`,
+    nomeAcessivel: fechamento ? `${resumo}; ${fechamento}` : resumo,
   };
 };

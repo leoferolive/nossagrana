@@ -17,7 +17,7 @@ describe('ReguaDoMes', () => {
   it('expõe o resumo no nome da régua e esconde as marcas', () => {
     render(<ReguaDoMes {...base} />);
     const regua = screen.getByRole('img', {
-      name: 'Saiu 62% do que entrou; hoje é o dia 14 de 30 do mês',
+      name: 'Saiu 62% do que entrou; hoje é o dia 14 de 30 do mês; Dia 25 fecha o Nubank',
     });
     expect(regua.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
   });
@@ -46,5 +46,29 @@ describe('ReguaDoMes', () => {
     expect(screen.getByText('Novembro fechado')).toBeInTheDocument();
     expect(screen.queryByText(/fecha o/)).not.toBeInTheDocument();
     expect(container.querySelector('.bg-success')).toBeNull();
+  });
+
+  it('fechamento hoje: a marca de hoje ganha o anel azul e a legenda diz "Hoje fecha"', () => {
+    const { container } = render(
+      <ReguaDoMes
+        {...base}
+        cartoes={[{ id: 'c1', nome: 'Nubank', dataFechamento: 14, dataVencimento: 5 }]}
+      />,
+    );
+    const hoje = container.querySelector('.bg-success');
+    expect(hoje).toHaveClass('ring-2', 'ring-info');
+    expect(screen.getByText('Hoje fecha o Nubank')).toBeInTheDocument();
+  });
+
+  it('com o resumo em erro: sem barra nem porcentagem, mas com marcas, dia e fechamento', () => {
+    const { container } = render(<ReguaDoMes {...base} receitas={null} despesas={null} />);
+    expect(container.querySelector('.bg-regua-trilho')).toBeNull();
+    expect(container.querySelectorAll('.flex-1.rounded-full')).toHaveLength(30);
+    expect(screen.getByText('Hoje, dia 14 de 30')).toBeInTheDocument();
+    expect(screen.getByText('Dia 25 fecha o Nubank')).toBeInTheDocument();
+    expect(screen.queryByText(/Saiu/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Hoje é o dia 14 de 30 do mês; Dia 25 fecha o Nubank' }),
+    ).toBeInTheDocument();
   });
 });

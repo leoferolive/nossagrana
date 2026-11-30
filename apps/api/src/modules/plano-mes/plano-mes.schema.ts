@@ -52,6 +52,7 @@ export const planoMesLiberarLazerSchema = {
     409: z.union([
       envelope('MES_FECHADO_PARA_LAZER'),
       envelope('CATEGORIA_LAZER_AUSENTE'),
+      envelope('LIBERACAO_DUPLICADA'),
       conflitoDeConcorrencia,
     ]),
     422: z.union([referenciaInvalidaResponseSchema, idempotenciaConflitoResponseSchema]),

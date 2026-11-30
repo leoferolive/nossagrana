@@ -9,6 +9,8 @@ export class ApiError extends Error {
     message: string,
     /** Espera pedida pelo servidor (`Retry-After`, em ms), p.ex. no 429 do rate limit. */
     public readonly retryAfterMs?: number,
+    /** `error.code` do envelope `{ error: { message, code } }`; ausente se a resposta não trouxe corpo JSON. */
+    public readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -19,6 +21,24 @@ export class ApiError extends Error {
 function lerRetryAfterMs(response: Response): number | undefined {
   const segundos = Number(response.headers.get('Retry-After'));
   return Number.isFinite(segundos) && segundos > 0 ? Math.round(segundos * 1000) : undefined;
+}
+
+/** O `error.code` do corpo de uma resposta de erro; corpo vazio, não JSON ou sem código vira `undefined`. */
+async function lerCodigoDoErro(response: Response): Promise<string | undefined> {
+  try {
+    const corpo: unknown = await response.json();
+    const codigo = (corpo as { error?: { code?: unknown } } | null)?.error?.code;
+    return typeof codigo === 'string' ? codigo : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Corpo de uma resposta OK (JSON, exceto 204) ou, numa resposta de erro, o código dele. */
+async function lerResposta(response: Response) {
+  if (!response.ok) return { response, body: undefined, codigo: await lerCodigoDoErro(response) };
+  const body: unknown = response.status !== 204 ? await response.json() : undefined;
+  return { response, body, codigo: undefined };
 }
 
 /**
@@ -91,13 +111,13 @@ export class ApiClient {
 
     const accessToken = this.getAccessToken();
     // Fetch e leitura do corpo no mesmo timeout: headers sem corpo também segurariam o lock.
-    const { response, body } = await this.comTimeout(timeoutMs, async (signal) => {
+    const { response, body, codigo } = await this.comTimeout(timeoutMs, async (signal) => {
       const res = await this.fetchFn(`${this.baseUrl}${path}`, {
         ...requestOptions,
         ...(signal && { signal }),
         headers: this.withAuthHeader(headers, accessToken),
       });
-      return { response: res, body: res.ok && res.status !== 204 ? await res.json() : undefined };
+      return lerResposta(res);
     });
 
     // Sem access token não há sessão a renovar (ex.: 401 de credenciais erradas no login).
@@ -114,7 +134,7 @@ export class ApiClient {
 
     if (!response.ok) {
       const message = response.status === 401 ? 'Não autorizado' : 'Erro ao processar requisição';
-      throw new ApiError(response.status, message, lerRetryAfterMs(response));
+      throw new ApiError(response.status, message, lerRetryAfterMs(response), codigo);
     }
 
     return body as T;

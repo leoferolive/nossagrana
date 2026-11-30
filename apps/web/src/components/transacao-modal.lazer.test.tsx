@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -275,6 +275,58 @@ describe('Lazer de quem > edição com categoria desconhecida no painel', () => 
   });
 });
 
+describe('Lazer de quem > troca de tipo e categorias que chegam depois', () => {
+  const SALARIO = categoria('c-sal', 'Salário', 'receita');
+  const editarComDono = () => {
+    const onUpdate = vi.fn();
+    const utils = abrir({
+      onUpdate,
+      transacaoParaEditar: { ...NO_LAZER, lazerDeUsuarioId: 'u-ana', lazerDaFamilia: false },
+    });
+    return { onUpdate, ...utils };
+  };
+
+  it('de despesa de lazer para receita (categoria conhecida): o PATCH limpa o dono', () => {
+    poremCategorias([LAZER, MERCADO, SALARIO]);
+    poremMetodos([NUBANK]);
+    const { onUpdate } = editarComDono();
+    fireEvent.click(chip('Receita'));
+    expect(screen.queryByRole('group', { name: 'Lazer de quem' })).not.toBeInTheDocument();
+    fireEvent.click(chip('Salário'));
+    fireEvent.click(chip('Salvar alterações'));
+    expect(onUpdate.mock.calls[0]?.[1]).toMatchObject({
+      tipo: 'receita',
+      categoriaId: 'c-sal',
+      lazerDeUsuarioId: null,
+      lazerDaFamilia: false,
+    });
+  });
+
+  it('categorias que ainda não chegaram: o PATCH não leva dono e o painel não mostra o lazer', () => {
+    poremCategorias([]);
+    poremMetodos([NUBANK]);
+    const { onUpdate } = editarComDono();
+    expect(screen.queryByRole('group', { name: 'Lazer de quem' })).not.toBeInTheDocument();
+    fireEvent.click(chip('Salvar alterações'));
+    expect(onUpdate.mock.calls[0]?.[1]).not.toHaveProperty('lazerDeUsuarioId');
+    expect(onUpdate.mock.calls[0]?.[1]).not.toHaveProperty('lazerDaFamilia');
+  });
+
+  it('categorias que chegam depois de o painel abrir: os chips aparecem e trocar de categoria limpa o dono', () => {
+    poremCategorias([]);
+    poremMetodos([NUBANK]);
+    const { onUpdate } = editarComDono();
+    act(() => poremCategorias([LAZER, MERCADO]));
+    expect(grupo('Lazer de quem')).toBeInTheDocument();
+    fireEvent.click(chip('Mercado'));
+    fireEvent.click(chip('Salvar alterações'));
+    expect(onUpdate.mock.calls[0]?.[1]).toMatchObject({
+      lazerDeUsuarioId: null,
+      lazerDaFamilia: false,
+    });
+  });
+});
+
 describe('Lazer de quem > nota do mês em que desconta', () => {
   const editarNoCartao = (extra: Partial<TransacaoParaEditar> = {}) => {
     preparar();
@@ -342,7 +394,11 @@ describe('Lazer de quem > lançamento liberado pelo plano (409)', () => {
   const MENSAGEM = 'Este é o lazer liberado no plano do mês. Refaça ou desfaça no passo 4.';
 
   it('salvar: mostra a mensagem com o link para o passo 4 no mês do lançamento', async () => {
-    montarEdicao({ onUpdate: vi.fn().mockRejectedValue(new ApiError(409, 'x')) });
+    montarEdicao({
+      onUpdate: vi
+        .fn()
+        .mockRejectedValue(new ApiError(409, 'x', undefined, 'LANCAMENTO_DE_LIBERACAO_LAZER')),
+    });
     fireEvent.click(chip('Salvar alterações'));
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent(MENSAGEM);
@@ -353,7 +409,11 @@ describe('Lazer de quem > lançamento liberado pelo plano (409)', () => {
   });
 
   it('excluir: a mesma mensagem aparece na confirmação de exclusão', async () => {
-    montarEdicao({ onDelete: vi.fn().mockRejectedValue(new ApiError(409, 'x')) });
+    montarEdicao({
+      onDelete: vi
+        .fn()
+        .mockRejectedValue(new ApiError(409, 'x', undefined, 'LANCAMENTO_DE_LIBERACAO_LAZER')),
+    });
     maisOpcoes();
     fireEvent.click(chip('Excluir lançamento'));
     fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }));
@@ -363,6 +423,16 @@ describe('Lazer de quem > lançamento liberado pelo plano (409)', () => {
       ),
     );
     expect(screen.getByRole('link', { name: 'Abrir o passo 4' })).toBeInTheDocument();
+  });
+
+  it('outro 409, de outro código, não vira a mensagem do lazer liberado', async () => {
+    montarEdicao({
+      onUpdate: vi.fn().mockRejectedValue(new ApiError(409, 'x', undefined, 'OUTRO')),
+    });
+    fireEvent.click(chip('Salvar alterações'));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).not.toHaveTextContent(MENSAGEM);
+    expect(screen.queryByRole('link', { name: 'Abrir o passo 4' })).not.toBeInTheDocument();
   });
 
   it('outro erro continua com a mensagem genérica', async () => {

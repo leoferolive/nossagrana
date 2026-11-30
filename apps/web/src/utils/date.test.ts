@@ -21,21 +21,21 @@ describe('getCurrentMonth', () => {
 
   it('returns current month in YYYY-MM format', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 2, 15)); // March 2026
+    vi.setSystemTime(new Date('2026-03-15T15:00:00Z')); // March 2026
     expect(getCurrentMonth()).toBe('2026-03');
     vi.useRealTimers();
   });
 
   it('pads single-digit months with zero', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 0, 1)); // January 2026
+    vi.setSystemTime(new Date('2026-01-01T15:00:00Z')); // January 2026
     expect(getCurrentMonth()).toBe('2026-01');
     vi.useRealTimers();
   });
 
   it('handles December correctly', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 31)); // December 2026
+    vi.setSystemTime(new Date('2026-12-31T15:00:00Z')); // December 2026
     expect(getCurrentMonth()).toBe('2026-12');
     vi.useRealTimers();
   });
@@ -198,7 +198,7 @@ describe('mesCorrenteEmSaoPaulo', () => {
     process.env.TZ = 'UTC';
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-01T01:00:00Z'));
-    expect(getCurrentMonth()).toBe('2026-12');
+    expect(getCurrentMonth()).toBe('2026-11');
     expect(mesCorrenteEmSaoPaulo()).toBe('2026-11');
   });
 
@@ -206,5 +206,40 @@ describe('mesCorrenteEmSaoPaulo', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-01T03:00:00Z'));
     expect(mesCorrenteEmSaoPaulo()).toBe('2026-12');
+  });
+});
+
+describe('mês corrente e hoje no fuso de São Paulo, qualquer que seja o do aparelho', () => {
+  const TZ_ORIGINAL = process.env.TZ;
+  afterEach(() => {
+    vi.useRealTimers();
+    process.env.TZ = TZ_ORIGINAL;
+  });
+
+  // 01:00 UTC de 1/12 ainda é 22:00 de 30/11 em São Paulo.
+  it('aparelho em UTC na virada do mês: segue o mês e o dia de São Paulo', () => {
+    process.env.TZ = 'UTC';
+    vi.useFakeTimers();
+    vi.setSystemTime('2026-12-01T01:00:00Z');
+    expect(getCurrentMonth()).toBe('2026-11');
+    expect(mesCorrenteEmSaoPaulo()).toBe('2026-11');
+    expect(getTodayLocalISO()).toBe('2026-11-30');
+  });
+
+  // 22:00 de 30/11 em São Paulo já é 11:00 de 1/12 em Auckland (UTC+13).
+  it('aparelho à frente de São Paulo: não adianta o mês nem o dia', () => {
+    process.env.TZ = 'Pacific/Auckland';
+    vi.useFakeTimers();
+    vi.setSystemTime('2026-12-01T01:00:00Z');
+    expect(getCurrentMonth()).toBe('2026-11');
+    expect(getTodayLocalISO()).toBe('2026-11-30');
+  });
+
+  it('getCurrentMonth e mesCorrenteEmSaoPaulo são o mesmo relógio', () => {
+    process.env.TZ = 'Asia/Tokyo';
+    vi.useFakeTimers();
+    vi.setSystemTime('2026-03-31T16:00:00Z');
+    expect(getCurrentMonth()).toBe(mesCorrenteEmSaoPaulo());
+    expect(getCurrentMonth()).toBe('2026-03');
   });
 });

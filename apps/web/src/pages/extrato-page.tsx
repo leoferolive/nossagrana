@@ -11,7 +11,7 @@ import { ResumoDoPeriodo } from '../components/extrato/resumo-do-periodo';
 import { useDadosDoExtratoDaTela } from '@/hooks/use-dados-do-extrato';
 import { useTransacoesDoMes } from '@/hooks/use-transacoes-do-mes';
 import { useTransacaoStore } from '@/stores/transacao.store';
-import { getTodayLocalISO, mesDoEnderecoAteOCorrente } from '@/utils/date';
+import { getCurrentMonth, getTodayLocalISO, mesDoEnderecoAteOCorrente } from '@/utils/date';
 import { agruparPorDia, montarCsv, nomeDoMes, resumoDoPeriodo, rotuloDoDia } from '@/utils/extrato';
 
 type Transacao = ReturnType<typeof useTransacaoStore.getState>['transacoes'][number];
@@ -53,6 +53,16 @@ const textoDaListaVazia = (
   return tipo === 'receita' ? 'Nenhuma entrada neste mês' : 'Nenhuma saída neste mês';
 };
 
+/** Grava o mês no endereço (o corrente sai dele) e mantém os demais parâmetros, como `?lancar=`. */
+const trocarMes =
+  (novo: string) =>
+  (atuais: URLSearchParams): URLSearchParams => {
+    const proximos = new URLSearchParams(atuais);
+    if (novo === getCurrentMonth()) proximos.delete('mes');
+    else proximos.set('mes', novo);
+    return proximos;
+  };
+
 export const ExtratoPage = ({
   familiaId,
   onNovaTransacao: _onNovaTransacao,
@@ -60,10 +70,11 @@ export const ExtratoPage = ({
 }: ExtratoPageProps) => {
   const { transacoes, carregando } = useTransacaoStore();
   const [erro, setErro] = useState<string | null>(null);
-  const [params] = useSearchParams();
-  const [mesReferencia, setMesReferencia] = useState(() =>
-    mesDoEnderecoAteOCorrente(params.get('mes')),
-  );
+  const [params, setParams] = useSearchParams();
+  // O mês mora no endereço (como em Planejar): recarregar, compartilhar e o "Ver extrato" do Início
+  // caem no mesmo mês.
+  const mesReferencia = mesDoEnderecoAteOCorrente(params.get('mes'));
+  const setMesReferencia = (novo: string) => setParams(trocarMes(novo), { replace: true });
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>('todos');
   // `null` com a busca fechada. Mora aqui (e não no filtro) para sobreviver a trocar de mês.
   const [busca, setBusca] = useState<string | null>(null);

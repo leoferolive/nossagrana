@@ -62,12 +62,12 @@ export const InicioPage = ({ familiaId, onEditarTransacao }: InicioPageProps) =>
           erro={dashboard.erroResumo}
           onTentarDeNovo={dashboard.recarregar}
         />
-        {resumo && !dashboard.erroResumo && (
+        {(resumo || dashboard.erroResumo) && (
           <ReguaDoMes
             mes={mes}
             hoje={getTodayLocalISO()}
-            receitas={resumo.totalReceitas}
-            despesas={resumo.totalDespesas}
+            receitas={dashboard.erroResumo ? null : (resumo?.totalReceitas ?? null)}
+            despesas={dashboard.erroResumo ? null : (resumo?.totalDespesas ?? null)}
             cartoes={cartoes}
           />
         )}

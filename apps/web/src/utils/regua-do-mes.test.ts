@@ -116,6 +116,22 @@ describe('montarRegua: legenda', () => {
     expect(regua.legenda.fechamento).toBe('Dia 20 fecha o Itaú');
   });
 
+  it('o nome acessível cita o fechamento da legenda, quando há', () => {
+    const futuro = montarRegua({ ...base, cartoes: [cartao('Nubank', 25)] });
+    expect(futuro.nomeAcessivel).toBe(
+      'Saiu 62% do que entrou; hoje é o dia 14 de 30 do mês; Dia 25 fecha o Nubank',
+    );
+    const hoje = montarRegua({ ...base, cartoes: [cartao('Nubank', 14)] });
+    expect(hoje.nomeAcessivel).toMatch(/; Hoje fecha o Nubank$/);
+    const semResumo = montarRegua({
+      ...base,
+      receitas: null,
+      despesas: null,
+      cartoes: [cartao('Nubank', 25)],
+    });
+    expect(semResumo.nomeAcessivel).toBe('Hoje é o dia 14 de 30 do mês; Dia 25 fecha o Nubank');
+  });
+
   it('fechamento hoje conta como o próximo e a legenda diz "Hoje"', () => {
     const regua = montarRegua({ ...base, cartoes: [cartao('Nubank', 14)] });
     expect(regua.legenda.fechamento).toBe('Hoje fecha o Nubank');
@@ -137,7 +153,7 @@ describe('montarRegua: legenda', () => {
       fechamento: 'Dia 25 fecha o Nubank',
     });
     expect(regua.marcas).toHaveLength(30);
-    expect(regua.nomeAcessivel).toBe('Hoje é o dia 14 de 30 do mês');
+    expect(regua.nomeAcessivel).toBe('Hoje é o dia 14 de 30 do mês; Dia 25 fecha o Nubank');
   });
 
   it('fechamento que já passou no mês não é o próximo', () => {

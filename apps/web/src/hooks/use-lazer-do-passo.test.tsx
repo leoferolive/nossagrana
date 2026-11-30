@@ -186,11 +186,13 @@ describe('useLazerDoPasso > desfazer e direito', () => {
       new ApiError(404, 'x', undefined, 'LIBERACAO_NAO_ENCONTRADA'),
     );
     const { result } = montar();
+    let feito = false;
     await act(async () => {
-      await result.current.desfazer('u1', 'Ana', 'ok');
+      feito = await result.current.desfazer('u1', 'Ana', 'ok');
     });
     expect(result.current.erro).toBe('O lazer de Ana já tinha sido desfeito.');
     expect(useTransacaoStore.getState().versao).toBe(1);
+    expect(feito).toBe(true);
   });
 
   it('limparErro tira o erro', async () => {

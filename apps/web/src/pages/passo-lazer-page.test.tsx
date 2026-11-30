@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '../services/api-client';
 import { familiaService } from '../services/auth.service';
 import { metodoPagamentoService } from '../services/core-financeiro.service';
 import { planoMesService } from '../services/plano-mes.service';
@@ -335,6 +336,31 @@ describe('PassoLazerPage > refazer e desfazer', () => {
       expect(planoMesService.desfazerLazer).toHaveBeenCalledWith('u-Leo', '2026-11', 'f1'),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('PassoLazerPage > desfazer que outra pessoa já fez', () => {
+  it('fecha o painel, devolve o foco ao botão e mostra a mensagem fora dele, com o plano recarregado', async () => {
+    vi.mocked(planoMesService.obter).mockResolvedValue(
+      plano('2026-11', [pessoaDoLazer('Leo', '100.00', true), ANA]),
+    );
+    vi.mocked(planoMesService.desfazerLazer).mockRejectedValue(
+      new ApiError(404, 'x', undefined, 'LIBERACAO_NAO_ENCONTRADA'),
+    );
+    montar();
+    const leo = await cartaoDe('Leo');
+    const origem = within(leo).getByRole('button', { name: 'Desfazer o lazer de Leo' });
+    origem.focus();
+    fireEvent.click(origem);
+    const chamadasAntes = vi.mocked(planoMesService.obter).mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent('O lazer de Leo já tinha sido desfeito.');
+    await waitFor(() =>
+      expect(vi.mocked(planoMesService.obter).mock.calls.length).toBeGreaterThan(chamadasAntes),
+    );
+    await waitFor(() => expect(origem).toHaveFocus());
   });
 });
 

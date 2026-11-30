@@ -43,6 +43,10 @@ const planoDefasado = (falha: unknown): boolean =>
   falha instanceof ApiError &&
   (falha.status === 409 || (falha.code !== undefined && PLANO_DEFASADO.has(falha.code)));
 
+/** Desfazer algo que outra pessoa já desfez: não há o que repetir, então o painel pode fechar. */
+const jaDesfeito = (falha: unknown): boolean =>
+  falha instanceof ApiError && falha.code === 'LIBERACAO_NAO_ENCONTRADA';
+
 /** A mensagem da falha; plano defasado (mês virou, liberação já feita ou desfeita) também recarrega. */
 const registrarFalha = (falha: unknown, aoNegar: string, nome: string | undefined): string => {
   if (planoDefasado(falha)) useTransacaoStore.getState().sinalizarMudanca();
@@ -54,7 +58,8 @@ const registrarFalha = (falha: unknown, aoNegar: string, nome: string | undefine
  * definir o direito. Uma por vez: o `ref` trava dois toques no mesmo instante, que passariam pela
  * checagem de estado. Liberar leva uma chave de idempotência nova por envio. No sucesso sinaliza
  * a mudança (o plano e o Extrato recarregam) e avisa; na falha mantém a tela e guarda o erro.
- * Cada ação devolve se deu certo, para o painel que a pediu saber se fecha.
+ * Cada ação devolve se o painel que a pediu deve fechar: deu certo, ou o desfazer já tinha sido feito
+ * por outra pessoa (o erro fica em `erro`, fora do painel).
  */
 export const useLazerDoPasso = ({ familiaId, mes }: Opcoes) => {
   const [enviando, setEnviando] = useState(false);
@@ -77,7 +82,7 @@ export const useLazerDoPasso = ({ familiaId, mes }: Opcoes) => {
       return true;
     } catch (falha) {
       setErro(registrarFalha(falha, aoNegar, nome));
-      return false;
+      return jaDesfeito(falha);
     } finally {
       travado.current = false;
       setEnviando(false);

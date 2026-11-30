@@ -17,7 +17,7 @@ describe('ReguaDoMes', () => {
   it('expõe o resumo no nome da régua e esconde as marcas', () => {
     render(<ReguaDoMes {...base} />);
     const regua = screen.getByRole('img', {
-      name: 'Saiu 62% do que entrou; hoje é o dia 14 de 30 do mês',
+      name: 'Saiu 62% do que entrou; hoje é o dia 14 de 30 do mês; Dia 25 fecha o Nubank',
     });
     expect(regua.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
   });
@@ -67,6 +67,8 @@ describe('ReguaDoMes', () => {
     expect(screen.getByText('Hoje, dia 14 de 30')).toBeInTheDocument();
     expect(screen.getByText('Dia 25 fecha o Nubank')).toBeInTheDocument();
     expect(screen.queryByText(/Saiu/)).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Hoje é o dia 14 de 30 do mês' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Hoje é o dia 14 de 30 do mês; Dia 25 fecha o Nubank' }),
+    ).toBeInTheDocument();
   });
 });

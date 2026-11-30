@@ -124,19 +124,21 @@ export const montarRegua = (entrada: EntradaDaRegua): DadosDaRegua => {
       ? new Map<number, string[]>()
       : fechamentosPorVir(entrada, situacao === 'corrente' ? Number(entrada.hoje.slice(8, 10)) : 1);
   const { preenchimento, texto } = gastoDoMes(entrada.receitas, entrada.despesas);
+  const fechamento =
+    situacao === 'corrente' && porDia.size > 0
+      ? textoDoFechamento(porDia, Number(entrada.hoje.slice(8, 10)))
+      : null;
+  const resumo = texto
+    ? `${texto}; ${dicaDoDia(entrada, situacao)}`
+    : maiuscula(dicaDoDia(entrada, situacao));
   return {
     preenchimento,
     marcas: marcarOsDias(entrada, situacao, porDia),
     legenda: {
       dia: legendaDoDia(entrada, situacao),
       gasto: texto,
-      fechamento:
-        situacao === 'corrente' && porDia.size > 0
-          ? textoDoFechamento(porDia, Number(entrada.hoje.slice(8, 10)))
-          : null,
+      fechamento,
     },
-    nomeAcessivel: texto
-      ? `${texto}; ${dicaDoDia(entrada, situacao)}`
-      : maiuscula(dicaDoDia(entrada, situacao)),
+    nomeAcessivel: fechamento ? `${resumo}; ${fechamento}` : resumo,
   };
 };

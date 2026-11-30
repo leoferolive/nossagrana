@@ -387,4 +387,11 @@ describe('PlanejarPage > mês no endereço', () => {
     expect(local()).toHaveTextContent(/^\/planejar\?mes=2026-12$/);
     expect(screen.getByText('Dezembro de 2026')).toBeInTheDocument();
   });
+
+  it('o Planejar avança um mês além do corrente e trava nele', () => {
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar');
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(local()).toHaveTextContent(/^\/planejar\?mes=2026-12$/);
+    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeDisabled();
+  });
 });

@@ -251,6 +251,22 @@ describe('PassoDoPlanoPage > rodapé e lançar', () => {
     expect(motivo).toHaveTextContent('Preencha ao menos um valor');
   });
 
+  it('o que foi digitado durante a gravação sobrevive; só o que foi enviado sai', async () => {
+    let concluir: () => void = () => undefined;
+    vi.mocked(templateTransacaoService.aplicar).mockReturnValue(
+      new Promise((resolve) => {
+        concluir = () => resolve({ transacoesCriadas: 1, aportesCriados: 0, total: 1 });
+      }),
+    );
+    montar();
+    await digitar('Luz', '130,40');
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar' }));
+    await digitar('Gás', '25');
+    await act(async () => concluir());
+    await waitFor(() => expect(screen.getByLabelText('Luz')).toHaveValue(''));
+    expect(screen.getByLabelText('Gás')).toHaveValue('25');
+  });
+
   it('lançar duas vezes rápido grava um lote só', async () => {
     let concluir: () => void = () => undefined;
     vi.mocked(templateTransacaoService.aplicar).mockReturnValue(

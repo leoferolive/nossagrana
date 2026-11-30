@@ -62,7 +62,12 @@ export const useLancarDoPasso = ({ familiaId, mes, dados, pendentes }: Opcoes) =
         { mesReferencia: mes, itens: preenchidos },
         novaChaveIdempotencia(),
       );
-      setValores({});
+      // Só o que foi enviado sai: o que a pessoa digitou durante a gravação continua nos campos.
+      setValores((atuais) => {
+        const restantes = { ...atuais };
+        for (const { templateId } of preenchidos) delete restantes[templateId];
+        return restantes;
+      });
       useTransacaoStore.getState().sinalizarMudanca();
       const mensagem = `${preenchidos.length} ${porQuantidade(preenchidos.length, dados.avisoLancado)}`;
       useAvisoStore.getState().mostrar({ mensagem });

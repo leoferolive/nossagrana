@@ -12,7 +12,7 @@ import {
 } from '../hooks/use-planejar';
 import { usePlanoMes } from '../hooks/use-plano-mes';
 import { CAMINHOS, caminhoDaFatura } from '../routes/caminhos';
-import { getCurrentMonth, mesOuCorrente } from '../utils/date';
+import { getCurrentMonth, mesOuCorrente, shiftMonth } from '../utils/date';
 
 interface PlanejarPageProps {
   familiaId: string;
@@ -141,7 +141,12 @@ export const PlanejarPage = ({ familiaId }: PlanejarPageProps) => {
 
   return (
     <div className="flex min-h-full flex-col bg-bg">
-      <CabecalhoAba titulo="Planejar" mes={mes} onMesChange={setMes} />
+      <CabecalhoAba
+        titulo="Planejar"
+        mes={mes}
+        onMesChange={setMes}
+        mesLimite={shiftMonth(getCurrentMonth(), 1)}
+      />
       <div className="flex flex-col gap-5 px-3.5 pb-6 md:px-6">
         <PlanoDoMes familiaId={familiaId} mes={mes} />
         <section aria-labelledby="titulo-acompanhar" className="flex flex-col gap-2">

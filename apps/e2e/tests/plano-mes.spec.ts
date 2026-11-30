@@ -9,6 +9,8 @@
 
 import { expect, test } from '../fixtures/base.js';
 import * as api from '../helpers/api-client.js';
+import { hojeEmSaoPaulo } from '../helpers/data.js';
+import { lancar } from '../helpers/lancar.js';
 import { abrirInicio, barraPrincipal, esperarTela, irParaAba } from '../helpers/navegacao.js';
 
 const cartaoDoPlano = (page: import('@playwright/test').Page) =>
@@ -96,8 +98,9 @@ test.describe('Plano do mês', () => {
     await expect(cartaoDoPlano(page)).toContainText('2 de 2 lançadas');
     await expect(cartaoDoPlano(page)).toContainText(/R\$\s*3\.449,50/);
     await expect(page.getByText(/Ainda falt/)).toHaveCount(0);
-    // O passo 4 (lazer) é do próximo PR: nada de botão "Continuar" depois do passo 3.
-    await expect(page.getByRole('link', { name: /^Continuar/ })).toHaveCount(0);
+    // Depois do passo 3, o que falta é o lazer de cada um (passo 4), no mês corrente.
+    await expect(page.getByRole('link', { name: 'Continuar no lazer' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Continuar n[oa]s? (?!lazer)/ })).toHaveCount(0);
   });
 
   test('o endereço antigo /planejar/contas chega ao passo de contas fixas', async ({
@@ -113,5 +116,105 @@ test.describe('Plano do mês', () => {
     await esperarTela(page, 'Contas fixas');
     await expect(page).toHaveURL(/\/planejar\/passo\/contas-fixas$/);
     await expect(page.getByLabel('Aluguel Plano E2E')).toBeVisible();
+  });
+
+  test('passo 4: lazer de cada um, do Lançar à liberação, ao refazer e ao desfazer', async ({
+    page,
+    authContext,
+    familiaId,
+  }) => {
+    const { nome } = authContext.user;
+    // Fecha dia 10 e vence dia 20: uma compra no dia 1 entra na fatura que vence no próprio mês.
+    await api.criarMetodoPagamento(authContext.accessToken, familiaId, {
+      nome: 'Cartão Lazer E2E',
+      tipo: 'credito',
+      dataFechamento: 10,
+      dataVencimento: 20,
+    });
+    const primeiroDoMes = `${hojeEmSaoPaulo().slice(0, 7)}-01`;
+    const noCartao = {
+      categoria: 'Lazer',
+      pagamento: 'Cartão Lazer E2E',
+      data: { outra: primeiroDoMes },
+    };
+    await abrirInicio(page, authContext, familiaId);
+
+    // Lançar: "Eu" desconta do lazer; "Da família" não. A nota diz a fatura e o mês.
+    await lancar(page, {
+      ...noCartao,
+      valor: '60.00',
+      descricao: 'Cinema lazer E2E',
+      lazerDe: 'Eu',
+      antesDeSalvar: async (painel) => {
+        await expect(
+          painel.getByText(/Entra na fatura que vence em 20\/\d{2} e desconta/),
+        ).toBeVisible();
+      },
+    });
+    await lancar(page, {
+      ...noCartao,
+      valor: '25.00',
+      descricao: 'Pizza lazer E2E',
+      lazerDe: 'Da família',
+      antesDeSalvar: async (painel) => {
+        await expect(painel.getByText(/e não desconta do lazer de ninguém/)).toBeVisible();
+      },
+    });
+
+    // Extrato: de quem é cada gasto de lazer.
+    await irParaAba(page, 'Extrato');
+    await expect(page.getByRole('button', { name: /Cinema lazer E2E.*Lazer de/ })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(
+      page.getByRole('button', { name: /Pizza lazer E2E.*Lazer da família/ }),
+    ).toBeVisible();
+
+    // Passo 4: o desconto soma só o gasto "Eu" (60), e o admin define o direito pela tela.
+    await irParaAba(page, 'Planejar');
+    await page.getByRole('link', { name: /Lazer de cada um/ }).click();
+    await esperarTela(page, 'Lazer de cada um');
+    await expect(page.getByText('Passo 4 de 4')).toBeVisible();
+    await expect(barraPrincipal(page)).toHaveCount(0);
+    const cartao = page.getByRole('region', { name: `Lazer de ${nome}` });
+    await expect(cartao).toContainText('Cinema lazer E2E');
+    await expect(cartao).not.toContainText('Pizza lazer E2E');
+
+    await cartao.getByRole('button', { name: `Editar direito de ${nome}` }).click();
+    await page.getByLabel('Direito do mês').fill('500');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(cartao.getByText(/^R\$\s*440,00$/)).toBeVisible();
+
+    // Confirmar lazer: libera o disponível, mostra a data e o rodapé some.
+    await expect(page.getByText('Confirmar lazer')).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmar lazer' }).click();
+    await expect(cartao.getByText(/^Liberado em \d{2}\/\d{2}$/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Confirmar lazer' })).toHaveCount(0);
+
+    // O plano reconhece o passo 4 pronto.
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await esperarTela(page, 'Planejar');
+    await expect(cartaoDoPlano(page)).toContainText('1 de 1 liberado');
+    await page.getByRole('link', { name: /Lazer de cada um/ }).click();
+    await esperarTela(page, 'Lazer de cada um');
+
+    // Direito maior depois da liberação: o cartão avisa, e Refazer atualiza o valor liberado.
+    await cartao.getByRole('button', { name: `Editar direito de ${nome}` }).click();
+    await page.getByLabel('Direito do mês').fill('600');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(cartao.getByText(/O valor mudou desde a liberação/)).toBeVisible();
+    await cartao.getByRole('button', { name: `Refazer o lazer de ${nome}` }).click();
+    await expect(cartao.getByText(/O valor mudou desde a liberação/)).toHaveCount(0);
+    await expect(cartao.getByText(/R\$\s*540,00 liberados/)).toBeVisible();
+
+    // Desfazer pede confirmação em painel e devolve o "Confirmar lazer".
+    await cartao.getByRole('button', { name: `Desfazer o lazer de ${nome}` }).click();
+    const painelDesfazer = page.getByRole('dialog', { name: `Desfazer o lazer de ${nome}?` });
+    await expect(painelDesfazer).toBeVisible();
+    await painelDesfazer.getByRole('button', { name: 'Desfazer', exact: true }).click();
+    await expect(painelDesfazer).toHaveCount(0);
+    await expect(cartao.getByText(/Liberado em/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Confirmar lazer' })).toBeVisible();
   });
 });

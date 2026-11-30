@@ -19,5 +19,6 @@ export const useMembrosDaFamilia = (familiaId: string) => {
   }, [familiaId]);
 
   const souAdmin = membros.some((m) => m.usuarioId === usuarioId && m.role === 'admin');
-  return { membros, usuarioId, souAdmin, carregando, erro };
+  const tentarDeNovo = () => void useMembrosStore.getState().buscar(familiaId);
+  return { membros, usuarioId, souAdmin, carregando, erro, tentarDeNovo };
 };

@@ -34,9 +34,9 @@ export const ConfirmarDesfazerLazer = ({
     devolverFocoPara={devolverFocoPara}
   >
     <p className="mt-2 text-[15px] text-text-muted">
-      O valor liberado de{' '}
-      <span className="font-semibold tabular-nums text-text">{formatBRL(valor)}</span> deixa de sair
-      da sobra e a despesa dele é apagada.
+      A despesa de lazer de {nome}, de{' '}
+      <span className="font-semibold tabular-nums text-text">{formatBRL(valor)}</span>, é apagada do
+      mês.
     </p>
     {erro && (
       <p role="alert" className="mt-3 text-sm font-semibold text-danger">

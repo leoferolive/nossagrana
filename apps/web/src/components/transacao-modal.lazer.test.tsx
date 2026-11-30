@@ -76,6 +76,19 @@ describe('Lazer de quem > aparece só na categoria de papel lazer', () => {
   });
 });
 
+describe('Lazer de quem > falha ao carregar os membros', () => {
+  it('avisa em vez de mostrar só "Eu | Da família" em silêncio, e "Tentar de novo" recupera', async () => {
+    preparar();
+    vi.mocked(familiaService.listarMembros).mockRejectedValueOnce(new Error('429'));
+    abrir();
+    fireEvent.click(chip('Lazer'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('lista de pessoas');
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('button', { name: 'Ana' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
 describe('Lazer de quem > lançamento novo', () => {
   const lancar = () => {
     preparar();

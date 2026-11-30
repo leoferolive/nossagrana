@@ -139,6 +139,19 @@ export async function aguardarJanelaGlobal(): Promise<void> {
   }
 }
 
+/**
+ * Para um teste longo: espera a janela global ter espaço para mais `reserva` requisições. O teste
+ * chama entre as fases (cada fase cabe na reserva), em vez de uma reserva só no começo, que não
+ * cobre o que ele gasta depois.
+ */
+export async function aguardarEspacoNaJanela(reserva: number = RESERVA_POR_TESTE): Promise<void> {
+  for (;;) {
+    const espera = esperaGlobalMs(lerUso().global, Date.now(), TETO_GLOBAL - reserva);
+    if (espera <= 0) return;
+    await dormir(espera);
+  }
+}
+
 const METODOS_DA_API = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'] as const;
 
 /**

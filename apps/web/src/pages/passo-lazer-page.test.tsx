@@ -218,7 +218,7 @@ describe('PassoLazerPage > confirmar lazer', () => {
     );
     montar();
     await cartaoDe('Leo');
-    expect(screen.getByText('2 pessoas')).toBeInTheDocument();
+    expect(screen.getByText('Total a liberar · 2 pessoas')).toBeInTheDocument();
     expect(screen.getByText(/^R\$\s40,00$/, { selector: 'p.text-lg' })).toBeInTheDocument();
   });
 
@@ -244,7 +244,7 @@ describe('PassoLazerPage > confirmar lazer', () => {
     );
     montar();
     await cartaoDe('Leo');
-    expect(screen.getByText('1 pessoa')).toBeInTheDocument();
+    expect(screen.getByText('Total a liberar · 1 pessoa')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar lazer' }));
     await waitFor(() =>
       expect(planoMesService.liberarLazer).toHaveBeenCalledWith(

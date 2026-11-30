@@ -35,6 +35,13 @@ describe('ConfirmarDesfazerLazer', () => {
     expect(onCancelar).toHaveBeenCalledTimes(2);
   });
 
+  it('diz o efeito real: a despesa de lazer da pessoa é apagada do mês, sem falar da sobra', () => {
+    montar();
+    const painel = screen.getByRole('dialog');
+    expect(painel).toHaveTextContent(/A despesa de lazer de Leo, de R\$\s40,00, é apagada do mês/);
+    expect(painel).not.toHaveTextContent(/sobra/);
+  });
+
   it('o botão Desfazer é o perigo (vermelho)', () => {
     montar();
     expect(screen.getByRole('button', { name: 'Desfazer' })).toHaveClass('bg-danger');

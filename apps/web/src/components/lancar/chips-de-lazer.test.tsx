@@ -65,6 +65,23 @@ describe('ChipsDeLazer', () => {
     expect(nomes()).toEqual(['Eu', 'Da família']);
   });
 
+  it('com falha ao carregar os membros, avisa e oferece "Tentar de novo"', () => {
+    const onTentarDeNovo = vi.fn();
+    montar({
+      membros: [],
+      erro: 'Não foi possível carregar os membros da família.',
+      onTentarDeNovo,
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('lista de pessoas');
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(onTentarDeNovo).toHaveBeenCalled();
+  });
+
+  it('sem falha não mostra aviso', () => {
+    montar();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('dono gravado que saiu da família: nenhum chip marcado', () => {
     montar({ selecionadoId: 'u-ex' });
     for (const chip of within(screen.getByRole('group')).getAllByRole('button')) {

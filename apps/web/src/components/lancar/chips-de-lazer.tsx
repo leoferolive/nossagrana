@@ -9,6 +9,9 @@ interface ChipsDeLazerProps {
   /** O dono marcado: um id de membro ou `LAZER_DA_FAMILIA`; fora das opções (quem saiu), nenhum chip marca. */
   selecionadoId: string | null;
   onEscolher: (dono: string) => void;
+  /** Falha ao carregar os membros: a lista está incompleta, e o aviso oferece tentar de novo. */
+  erro?: string | null;
+  onTentarDeNovo?: () => void;
 }
 
 /**
@@ -21,6 +24,8 @@ export const ChipsDeLazer = ({
   usuarioId,
   selecionadoId,
   onEscolher,
+  erro,
+  onTentarDeNovo,
 }: ChipsDeLazerProps) => {
   const outros = membros.filter((m) => m.usuarioId !== usuarioId);
   return (
@@ -45,6 +50,21 @@ export const ChipsDeLazer = ({
       >
         Da família
       </Chip>
+      {erro && (
+        <p
+          role="alert"
+          className="flex w-full flex-wrap items-center gap-x-2 text-[13px] font-semibold text-warning"
+        >
+          Não foi possível carregar a lista de pessoas.
+          <button
+            type="button"
+            onClick={onTentarDeNovo}
+            className="inline-flex min-h-11 items-center font-extrabold text-success underline"
+          >
+            Tentar de novo
+          </button>
+        </p>
+      )}
     </GrupoDeChips>
   );
 };

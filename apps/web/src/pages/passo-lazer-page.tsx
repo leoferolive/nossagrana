@@ -67,7 +67,7 @@ const RodapeDoLazer = ({
   const bloqueado = enviando || !categoriaConfigurada;
   return (
     <RodapeDePasso
-      resumo={`${usuarioIds.length} ${usuarioIds.length === 1 ? 'pessoa' : 'pessoas'}`}
+      resumo={`Total a liberar · ${usuarioIds.length} ${usuarioIds.length === 1 ? 'pessoa' : 'pessoas'}`}
       total={formatBRL(centavosParaDecimal(centavos))}
       rotuloDoBotao={enviando ? 'Confirmando...' : 'Confirmar lazer'}
       desabilitado={bloqueado}

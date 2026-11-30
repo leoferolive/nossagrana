@@ -11,6 +11,7 @@ import { expect, test } from '../fixtures/base.js';
 import * as api from '../helpers/api-client.js';
 import { hojeEmSaoPaulo } from '../helpers/data.js';
 import { lancar } from '../helpers/lancar.js';
+import { aguardarEspacoNaJanela } from '../helpers/ritmo.js';
 import { abrirInicio, barraPrincipal, esperarTela, irParaAba } from '../helpers/navegacao.js';
 
 const cartaoDoPlano = (page: import('@playwright/test').Page) =>
@@ -161,6 +162,8 @@ test.describe('Plano do mês', () => {
       },
     });
 
+    // Cada fase abaixo cabe na reserva do ritmo; entre elas o teste espera a janela global esvaziar.
+    await aguardarEspacoNaJanela();
     // Extrato: de quem é cada gasto de lazer.
     await irParaAba(page, 'Extrato');
     await expect(page.getByRole('button', { name: /Cinema lazer E2E.*Lazer de/ })).toBeVisible({
@@ -170,6 +173,7 @@ test.describe('Plano do mês', () => {
       page.getByRole('button', { name: /Pizza lazer E2E.*Lazer da família/ }),
     ).toBeVisible();
 
+    await aguardarEspacoNaJanela();
     // Passo 4: o desconto soma só o gasto "Eu" (60), e o admin define o direito pela tela.
     await irParaAba(page, 'Planejar');
     await page.getByRole('link', { name: /Lazer de cada um/ }).click();
@@ -192,6 +196,7 @@ test.describe('Plano do mês', () => {
     await expect(cartao.getByText(/^Liberado em \d{2}\/\d{2}$/)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'Confirmar lazer' })).toHaveCount(0);
 
+    await aguardarEspacoNaJanela();
     // O plano reconhece o passo 4 pronto.
     await page.getByRole('button', { name: 'Voltar' }).click();
     await esperarTela(page, 'Planejar');
@@ -199,6 +204,7 @@ test.describe('Plano do mês', () => {
     await page.getByRole('link', { name: /Lazer de cada um/ }).click();
     await esperarTela(page, 'Lazer de cada um');
 
+    await aguardarEspacoNaJanela();
     // Direito maior depois da liberação: o cartão avisa, e Refazer atualiza o valor liberado.
     await cartao.getByRole('button', { name: `Editar direito de ${nome}` }).click();
     await page.getByLabel('Direito do mês').fill('600');
@@ -208,6 +214,7 @@ test.describe('Plano do mês', () => {
     await expect(cartao.getByText(/O valor mudou desde a liberação/)).toHaveCount(0);
     await expect(cartao.getByText(/R\$\s*540,00 liberados/)).toBeVisible();
 
+    await aguardarEspacoNaJanela();
     // Desfazer pede confirmação em painel e devolve o "Confirmar lazer".
     await cartao.getByRole('button', { name: `Desfazer o lazer de ${nome}` }).click();
     const painelDesfazer = page.getByRole('dialog', { name: `Desfazer o lazer de ${nome}?` });

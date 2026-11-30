@@ -35,7 +35,8 @@ export const LinhaDeLancamento = ({ transacao }: { transacao: Transacao }) => {
   const titulo = transacao.descricao || categoriaNome;
   const metadado = metadadoDe(transacao, {
     categoriaNome,
-    lazer: rotuloDoLazer(transacao),
+    // A despesa criada pela liberação já se chama "Lazer de Ana": não repete no metadado.
+    lazer: rotuloDoLazer(transacao) === titulo ? null : rotuloDoLazer(transacao),
     metodoNome: nomeDoMetodo(transacao.metodoPagamentoId),
   });
   const valor = formatarComSinal(valorAssinadoCentavos(transacao));

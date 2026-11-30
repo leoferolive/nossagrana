@@ -46,7 +46,7 @@ Estourar o limite devolve 429 com a mensagem "Muitas tentativas…" e o cabeçal
 Cada teste é independente e cria o próprio usuário, então gasta **1 cadastro e 1 login**. Os
 testes de família criam um segundo usuário (mais 1 cadastro e 1 login), e os de `auth` que passam
 pelos formulários gastam as vagas deles. Uma execução completa faz cerca de 32 cadastros, 34 logins e 32
-refreshes (cerca de 650 requisições no total; os dois testes de `plano-mes` ainda não foram medidos), o que, a 3 cadastros por minuto, dá no mínimo
+refreshes (cerca de 650 requisições no total; os testes de `plano-mes` ainda não foram medidos; o do passo 4 chama `aguardarEspacoNaJanela` entre as fases para caber no limite global), o que, a 3 cadastros por minuto, dá no mínimo
 9 minutos de cadastros; o limite global (abaixo) acrescenta esperas, e a suíte leva mais de 10
 minutos. O ritmo evita 429 e 500 enquanto a API estiver com o limite de produção.
 

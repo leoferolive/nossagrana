@@ -111,6 +111,11 @@ describe('LinhaDeLancamento', () => {
     ).toBeInTheDocument();
   });
 
+  it('não repete o rótulo de lazer quando o título já é ele (despesa da liberação)', () => {
+    montar(T({ descricao: 'Lazer de Ana' }), 'Lazer', 'Pix', 'Lazer de Ana');
+    expect(screen.getByText('Lazer · Pix')).toBeInTheDocument();
+  });
+
   it('sem rótulo de lazer o metadado não muda', () => {
     montar(T());
     expect(screen.getByText('Alimentação · Pix')).toBeInTheDocument();

@@ -7,9 +7,11 @@ import { NotaDoLazer } from './nota-do-lazer';
 
 /** "Lazer de quem" do painel de lançar: os membros vêm da store (carregados na primeira vez). */
 export const LazerDeQuem = ({ dados }: { dados: DadosDoPainel }) => {
-  const { membros, usuarioId } = useMembrosDaFamilia(dados.familiaId);
+  const { membros, usuarioId, erro, tentarDeNovo } = useMembrosDaFamilia(dados.familiaId);
   return (
     <ChipsDeLazer
+      erro={erro}
+      onTentarDeNovo={tentarDeNovo}
       membros={membros}
       usuarioId={usuarioId}
       selecionadoId={dados.lazer.dono}

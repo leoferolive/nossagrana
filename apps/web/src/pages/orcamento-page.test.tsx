@@ -16,6 +16,7 @@ vi.mock('../services/core-financeiro.service', () => ({
 }));
 
 import { OrcamentoPage } from './orcamento-page';
+import { getCurrentMonth } from '../utils/date';
 import { renderPagina } from '../test/render-pagina';
 
 const familiaId = 'fam-1';
@@ -33,6 +34,36 @@ beforeEach(() => {
       { id: 'c2', nome: 'Lazer', tipo: 'despesa', ativo: true },
       { id: 'c3', nome: 'Salário', tipo: 'receita', ativo: true },
     ],
+  });
+});
+
+describe('OrcamentoPage: mês do endereço', () => {
+  const abrirNoEndereco = (endereco: string) =>
+    renderPagina(<OrcamentoPage familiaId={familiaId} />, endereco);
+
+  it('abre os limites do mês de ?mes=', async () => {
+    abrirNoEndereco('/planejar/limites?mes=2026-09');
+    await waitFor(() =>
+      expect(mockService.getOrcamentos).toHaveBeenCalledWith(familiaId, '2026-09'),
+    );
+    expect(await screen.findByText('Limites de setembro de 2026')).toBeInTheDocument();
+  });
+
+  it('sem mes, mês inválido ou futuro abre o mês corrente, sem rótulo de outro mês', async () => {
+    const corrente = getCurrentMonth();
+    for (const endereco of [
+      '/planejar/limites',
+      '/planejar/limites?mes=abc',
+      '/planejar/limites?mes=2999-01',
+    ]) {
+      mockService.getOrcamentos.mockClear();
+      const { unmount } = abrirNoEndereco(endereco);
+      await waitFor(() =>
+        expect(mockService.getOrcamentos).toHaveBeenCalledWith(familiaId, corrente),
+      );
+      expect(screen.queryByText(/^Limites de /)).not.toBeInTheDocument();
+      unmount();
+    }
   });
 });
 

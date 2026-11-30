@@ -320,4 +320,34 @@ describe('InicioPage', () => {
       await screen.findByRole('link', { name: /Alimentação passou do limite/ }),
     ).toBeInTheDocument();
   });
+
+  it('aviso remoto de lançamento (WebSocket) recarrega saldo, plano e últimos lançamentos', async () => {
+    abrir();
+    await screen.findByText('Padaria');
+    const antes = {
+      resumo: vi.mocked(coreFinanceiroService.getDashboardResumo).mock.calls.length,
+      plano: vi.mocked(planoMesService.obter).mock.calls.length,
+      lancamentos: vi.mocked(transacaoService.listar).mock.calls.length,
+    };
+    vi.mocked(transacaoService.listar).mockResolvedValue({
+      transacoes: [
+        transacaoDeTeste({
+          id: 'r',
+          descricao: 'De outro membro',
+          data: '2026-11-14',
+          mesReferencia: '2026-11',
+        }),
+        ...lancamentos,
+      ],
+    });
+
+    act(() => useTransacaoStore.getState().sinalizarMudanca());
+
+    expect(await screen.findByText('De outro membro')).toBeInTheDocument();
+    expect(vi.mocked(coreFinanceiroService.getDashboardResumo).mock.calls.length).toBe(
+      antes.resumo + 1,
+    );
+    expect(vi.mocked(planoMesService.obter).mock.calls.length).toBe(antes.plano + 1);
+    expect(vi.mocked(transacaoService.listar).mock.calls.length).toBe(antes.lancamentos + 1);
+  });
 });

@@ -11,7 +11,7 @@ import { ResumoDoPeriodo } from '../components/extrato/resumo-do-periodo';
 import { useDadosDoExtratoDaTela } from '@/hooks/use-dados-do-extrato';
 import { useTransacoesDoMes } from '@/hooks/use-transacoes-do-mes';
 import { useTransacaoStore } from '@/stores/transacao.store';
-import { getCurrentMonth, getTodayLocalISO, mesOuCorrente } from '@/utils/date';
+import { getTodayLocalISO, mesDoEnderecoAteOCorrente } from '@/utils/date';
 import { agruparPorDia, montarCsv, nomeDoMes, resumoDoPeriodo, rotuloDoDia } from '@/utils/extrato';
 
 type Transacao = ReturnType<typeof useTransacaoStore.getState>['transacoes'][number];
@@ -21,13 +21,6 @@ interface ExtratoPageProps {
   onNovaTransacao: () => void;
   onEditarTransacao: (transacao: Transacao) => void;
 }
-
-/** Mês do endereço (`?mes=`, de onde vem o "Ver extrato" do Início); inválido ou futuro vale o corrente. */
-const mesInicial = (mes: string | null): string => {
-  const corrente = getCurrentMonth();
-  const pedido = mesOuCorrente(mes);
-  return pedido > corrente ? corrente : pedido;
-};
 
 const baixarCsv = (conteudo: string, nomeDoArquivo: string) => {
   const blob = new Blob([`\uFEFF${conteudo}`], { type: 'text/csv;charset=utf-8;' });
@@ -68,7 +61,9 @@ export const ExtratoPage = ({
   const { transacoes, carregando } = useTransacaoStore();
   const [erro, setErro] = useState<string | null>(null);
   const [params] = useSearchParams();
-  const [mesReferencia, setMesReferencia] = useState(() => mesInicial(params.get('mes')));
+  const [mesReferencia, setMesReferencia] = useState(() =>
+    mesDoEnderecoAteOCorrente(params.get('mes')),
+  );
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>('todos');
   // `null` com a busca fechada. Mora aqui (e não no filtro) para sobreviver a trocar de mês.
   const [busca, setBusca] = useState<string | null>(null);

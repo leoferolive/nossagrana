@@ -26,13 +26,13 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 
 ## Checkpoint
 
-**Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 concluída
-quando o PR do Início for mergeado: backend do plano do mês (#198), Planejar com
-os passos 1 a 3 (#201) e o passo 4 com "Lazer de quem" no Lançar (#202) estão
-mergeados e em dev (v1.0.70); o PR do Início troca o dashboard antigo por topo
-com a família, saldo do mês, régua do mês, cartão do plano, aviso de limite
-estourado e os dois últimos lançamentos. **Próximo passo:** validar o Início no
-navegador e rodar o E2E; depois, escolher o próximo item de "Depois (sem data)".
+**Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 quase
+fechada: backend do plano do mês (#198), Planejar com os passos 1 a 3 (#201) e o
+passo 4 com "Lazer de quem" no Lançar (#202) estão mergeados e em dev (v1.0.70);
+o PR do Início (#203, topo com a família, saldo do mês, régua, cartão do plano,
+aviso de limite e últimos lançamentos) está aberto, em revisão do Codex.
+**Próximo passo:** mergear o #203 e escolher o próximo item de "Depois (sem
+data)".
 
 Decisões pendentes com o usuário:
 
@@ -322,6 +322,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, PR 4, tarefa 2: `dashboard-page` virou `inicio-page` e segue o roteiro "Mês em foco": `TopoDoInicio` (botão da família para `/familias`, nome de `/familias/minhas` na `useNomeDaFamiliaStore`, pílula de mês até o corrente; o título "Início" fica `sr-only`), `SaldoDoMes` (46/800, "−" e `danger` no negativo, esqueleto e erro "Não foi possível carregar o saldo"), `ReguaDoMes`, `CartaoDoPlanoInicio` (as quatro linhas do Planejar, extraídas para `LinhasDoPlano`, sem sobra nem "Continuar"; todas as linhas são links, a em andamento é destacada; mês passado sem link nem destaque), `AvisoDeLimite` (maior excesso primeiro; "X e mais N passaram do limite") e `UltimosLancamentos` (dois mais recentes por data e criação, com a `LinhaDeLancamento` do Extrato). Saíram cartões Receitas/Despesas com variação, pizza, evolução diária, bloco de orçamento e de cofrinhos. A `useDashboardStore` guarda só resumo e limites do mês, por `familiaId|mês`: recarregar o mesmo mês mantém os dados na tela, trocar de mês os zera, cada bloco falha sozinho e a resposta de carga superada ou de família que deixou de ser a ativa é descartada (`aindaEhAFamiliaAtiva`); o `useDashboardDoMes` recarrega pela `versao` de transações. A store de nome da família entra em `limparDadosDaFamilia`. `useCartoesDeCredito` passou a revalidar as formas de pagamento a cada montagem (a régua precisa do dia de fechamento atual) e as cargas de categorias e formas de pagamento do Extrato (agora em `useDadosDoExtratoDaTela`, compartilhado com o Início) ignoram resposta de família anterior. Desvios do plano: "Ver extrato" leva a `/extrato?mes=AAAA-MM` e o Extrato passou a abrir no mês do endereço (inválido ou futuro vale o corrente), porque o plano pede o mesmo mês; o aviso leva a `/planejar/limites` sem mês, porque Limites por categoria lista os limites vigentes e não tem mês na tela (o link do Planejar também não leva); o `mockSessao` dos testes de App passou a manter a store real de sessão em sincronia com o `useAuth` falso.
 - 2026-11-30 — Entrega 4, PR 4, tarefa 3: o novo spec `inicio.spec.ts` lança uma receita (R$ 1.000,00) e uma despesa (R$ 250,50) pela API e confere saldo (R$ 749,50), "Entrou"/"saiu", o nome acessível da régua ("Saiu 25% do que entrou; hoje é o dia N de M do mês"), o cartão do plano (quatro linhas, sem sobra), os dois últimos lançamentos e o "Ver extrato" com `?mes=`; um segundo teste lança pelo "+" e vê o saldo cair para R$ 649,50 sem recarregar. Os specs que dependiam do dashboard antigo foram ajustados: `auth` e `onboarding` (saldo, "Entrou"/"saiu" e "Nenhum lançamento em ..." no lugar de Receitas/Despesas e da pizza) e `orcamento` (o teste do cartão "Orçamento" do Início virou o do aviso de limite estourado, que leva a `/planejar/limites`). Playwright não foi rodado (só type-check e lint); a suíte inteira fica para a validação.
 - 2026-11-30 — Entrega 4, PR 4, correções da validação: o Início fazia cargas duplicadas de categorias, formas de pagamento e `/familias/minhas` (blocos diferentes pedindo o mesmo cadastro, mais o StrictMode do dev), perto do limite de 100 requisições por minuto; `services/cadastros-da-familia.ts` dá busca única em voo por recurso e família (Início, Extrato, painel de lançar e nome da família usam as mesmas funções), e o teste da página confere uma chamada por recurso (no StrictMode, no máximo duas). A pílula do Início usa o mês curto ("nov. 2026") e nunca quebra linha (`whitespace-nowrap` no `MonthNav`), e o botão da família fica com o espaço que sobra; falha nos limites mostra "Não foi possível conferir os limites" com "Tentar de novo" em vez de sumir.
+- 2026-11-30 — Entrega 4, PR 4, achados do Codex: o aviso remoto `transacao:alterada` do WebSocket agora chama `sinalizarMudanca` da store de transações em vez de recarregar só o dashboard, então saldo, plano, últimos lançamentos e o Extrato aberto recarregam todos pela `versao` (e o resumo não recarrega duas vezes); o aviso de limite leva a `/planejar/limites?mes=AAAA-MM` e a tela de limites abre nesse mês (`getOrcamentos` com o mês; ausente, inválido ou futuro vale o corrente, regra `mesDoEnderecoAteOCorrente` compartilhada com o Extrato; fora do mês corrente o subtítulo diz "Limites de setembro de 2026"). Menores: `limparDadosDaFamilia` zera as buscas em voo dos cadastros (e uma busca antiga não apaga a nova da chave); saíram `getDashboardGraficos` e o export de `SituacaoDoPasso`, sem uso.
 
 ## Decisões fechadas
 

@@ -23,8 +23,10 @@ const limite = (
   status,
 });
 
-const mostrar = (limites: Limite[], falhou = false, onTentarDeNovo = vi.fn()) =>
-  renderPagina(<AvisoDeLimite limites={limites} falhou={falhou} onTentarDeNovo={onTentarDeNovo} />);
+const mostrar = (limites: Limite[], falhou = false, onTentarDeNovo = vi.fn(), mes = '2026-11') =>
+  renderPagina(
+    <AvisoDeLimite mes={mes} limites={limites} falhou={falhou} onTentarDeNovo={onTentarDeNovo} />,
+  );
 
 describe('AvisoDeLimite', () => {
   it('não aparece sem limite estourado', () => {
@@ -40,7 +42,7 @@ describe('AvisoDeLimite', () => {
     const aviso = screen.getByRole('link', {
       name: /Alimentação passou do limite em R\$\s*284,55/,
     });
-    expect(aviso).toHaveAttribute('href', '/planejar/limites');
+    expect(aviso).toHaveAttribute('href', '/planejar/limites?mes=2026-11');
   });
 
   it('com vários, abre pelo de maior excesso e conta os outros', () => {
@@ -76,5 +78,10 @@ describe('AvisoDeLimite', () => {
     expect(screen.getByText('Não foi possível conferir os limites')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(onTentarDeNovo).toHaveBeenCalled();
+  });
+
+  it('o link leva os limites ao mês da pílula', () => {
+    mostrar([limite('Lazer', '100.00', '150.00', 'exceeded')], false, vi.fn(), '2026-09');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/planejar/limites?mes=2026-09');
   });
 });

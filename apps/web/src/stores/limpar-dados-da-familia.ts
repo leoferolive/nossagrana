@@ -1,5 +1,7 @@
 import { esquecerBuscasDeCategorias } from '@/hooks/use-categorias-mais-usadas';
 
+import { esquecerBuscasDosCadastros } from '@/services/cadastros-da-familia';
+
 import { useAvisoStore } from './aviso.store';
 import { useCategoriaStore } from './categoria.store';
 import { useCofrinhoStore } from './cofrinho.store';
@@ -18,6 +20,7 @@ import { useTransacaoStore } from './transacao.store';
  */
 export const limparDadosDaFamilia = (): void => {
   esquecerBuscasDeCategorias();
+  esquecerBuscasDosCadastros();
   // O "Desfazer" de um aviso pertence à família em que o lançamento foi criado.
   useAvisoStore.getState().fechar();
   useCategoriaStore.setState({ categorias: [], carregando: false, erro: null });

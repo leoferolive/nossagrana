@@ -7,6 +7,8 @@ import { centavosParaDecimal, decimalParaCentavos } from '../../utils/valor-mone
 import { IconAlerta, IconChevron } from '../icons';
 
 interface AvisoDeLimiteProps {
+  /** Mês da pílula (AAAA-MM): o link abre os limites desse mês. */
+  mes: string;
   limites: DashboardOrcamentoItem[];
   /** Os limites não carregaram: sem a linha de aviso o usuário acharia que não há estouro. */
   falhou: boolean;
@@ -51,13 +53,13 @@ const FalhaDosLimites = ({ onTentarDeNovo }: { onTentarDeNovo: () => void }) => 
  * Aviso de limite estourado: a categoria de maior excesso e, havendo mais, quantas passaram
  * junto. Leva a Limites por categoria. Sem limite estourado, não aparece.
  */
-export const AvisoDeLimite = ({ limites, falhou, onTentarDeNovo }: AvisoDeLimiteProps) => {
+export const AvisoDeLimite = ({ mes, limites, falhou, onTentarDeNovo }: AvisoDeLimiteProps) => {
   if (falhou) return <FalhaDosLimites onTentarDeNovo={onTentarDeNovo} />;
   const passaram = estourados(limites);
   if (passaram.length === 0) return null;
   return (
     <Link
-      to={CAMINHOS.limites}
+      to={`${CAMINHOS.limites}?mes=${mes}`}
       className="mx-5 flex min-h-12 items-center gap-2.5 rounded-[14px] bg-danger-soft px-3.5 text-sm font-bold text-danger"
     >
       <IconAlerta size={20} className="shrink-0" aria-hidden="true" />

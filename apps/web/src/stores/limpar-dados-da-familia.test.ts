@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { esquecerBuscasDeCategorias } from '@/hooks/use-categorias-mais-usadas';
 
+import { esquecerBuscasDosCadastros } from '@/services/cadastros-da-familia';
+
 import { useAvisoStore } from './aviso.store';
 import { useCategoriaStore } from './categoria.store';
 import { useCofrinhoStore } from './cofrinho.store';
@@ -14,11 +16,17 @@ import { useTemplateTransacaoStore } from './template-transacao.store';
 import { useTransacaoStore } from './transacao.store';
 
 vi.mock('@/hooks/use-categorias-mais-usadas', () => ({ esquecerBuscasDeCategorias: vi.fn() }));
+vi.mock('@/services/cadastros-da-familia', () => ({ esquecerBuscasDosCadastros: vi.fn() }));
 
 describe('limparDadosDaFamilia', () => {
   it('esquece as buscas das categorias mais usadas da família anterior', () => {
     limparDadosDaFamilia();
     expect(esquecerBuscasDeCategorias).toHaveBeenCalled();
+  });
+
+  it('esquece as buscas em voo de cadastros da família anterior', () => {
+    limparDadosDaFamilia();
+    expect(esquecerBuscasDosCadastros).toHaveBeenCalled();
   });
 
   it('fecha o aviso com "Desfazer" da família anterior', () => {

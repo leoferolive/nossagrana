@@ -80,6 +80,7 @@ export const InicioPage = ({ familiaId, onEditarTransacao }: InicioPageProps) =>
           onTentarDeNovo={plano.recarregar}
         />
         <AvisoDeLimite
+          mes={mes}
           limites={dashboard.orcamento ?? []}
           falhou={dashboard.erroOrcamento !== null}
           onTentarDeNovo={dashboard.recarregar}

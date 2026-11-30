@@ -3,7 +3,7 @@ import type { PlanoMes, PlanoMesPasso } from '@nossagrana/types';
 export type NumeroDoPasso = 1 | 2 | 3 | 4;
 export type EstadoDoPasso = 'pronto' | 'andamento' | 'pendente';
 
-export interface SituacaoDoPasso {
+interface SituacaoDoPasso {
   passo: NumeroDoPasso;
   estado: EstadoDoPasso;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { Target } from 'lucide-react';
 
@@ -6,7 +7,12 @@ import { CabecalhoDetalhe } from '../components/cabecalho-detalhe';
 import { ErrorBanner } from '../components/error-banner';
 import { CAMINHOS } from '../routes/caminhos';
 import { coreFinanceiroService, categoriaService } from '../services/core-financeiro.service';
-import { formatMesCurto, getCurrentMonth } from '../utils/date';
+import {
+  formatMesCurto,
+  formatMesLabel,
+  getCurrentMonth,
+  mesDoEnderecoAteOCorrente,
+} from '../utils/date';
 import { formatBRL } from '../utils/formatting';
 import { CAMPO_CLASSES } from '../components/ui/campo-classes';
 import { IconAdicionar } from '../components/icons';
@@ -40,6 +46,9 @@ const statusTextColor: Record<string, string> = {
 };
 
 export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
+  // O mês vem do endereço (o aviso do Início de um mês passado leva `?mes=`); ausente, inválido ou futuro vale o corrente.
+  const [params] = useSearchParams();
+  const mes = mesDoEnderecoAteOCorrente(params.get('mes'));
   const [orcamentos, setOrcamentos] = useState<OrcamentoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -56,7 +65,7 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
     setLoading(true);
     setErro(null);
     try {
-      const result = await coreFinanceiroService.getOrcamentos(familiaId);
+      const result = await coreFinanceiroService.getOrcamentos(familiaId, mes);
       const items = result.orcamentos as OrcamentoItem[];
       setOrcamentos(items);
       await loadCategoriasDisponiveis(items.map((o) => o.categoriaId));
@@ -82,7 +91,7 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
   useEffect(() => {
     void loadOrcamentos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familiaId]);
+  }, [familiaId, mes]);
 
   const handleOpenAddForm = () => {
     setShowAddForm(true);
@@ -139,9 +148,11 @@ export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
         titulo="Limites por categoria"
         origem={CAMINHOS.planejar}
         subtitulo={
-          orcamentos.length > 0 && orcamentos[0].vigenciaInicio
-            ? `Vigente desde ${formatMesCurto(orcamentos[0].vigenciaInicio)}`
-            : undefined
+          mes !== getCurrentMonth()
+            ? `Limites de ${formatMesLabel(mes)}`
+            : orcamentos.length > 0 && orcamentos[0].vigenciaInicio
+              ? `Vigente desde ${formatMesCurto(orcamentos[0].vigenciaInicio)}`
+              : undefined
         }
       />
 

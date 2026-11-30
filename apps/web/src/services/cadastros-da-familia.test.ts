@@ -12,6 +12,7 @@ import {
   listarCategoriasDaFamilia,
   listarMetodosDaFamilia,
   listarMinhasFamilias,
+  esquecerBuscasDosCadastros,
 } from './cadastros-da-familia';
 
 beforeEach(() => vi.clearAllMocks());
@@ -49,5 +50,14 @@ describe('cadastros da família com busca única', () => {
     expect((await pedidos).map((r) => r.status)).toEqual(['rejected', 'rejected']);
     vi.mocked(categoriaService.listar).mockResolvedValue({ categorias: [] });
     await expect(listarCategoriasDaFamilia('f1')).resolves.toEqual({ categorias: [] });
+  });
+
+  it('esquecer as buscas em voo faz o pedido seguinte ir à API (troca de família)', async () => {
+    vi.mocked(categoriaService.listar).mockReturnValue(new Promise(() => {}) as never);
+    void listarCategoriasDaFamilia('f1');
+    esquecerBuscasDosCadastros();
+    vi.mocked(categoriaService.listar).mockResolvedValue({ categorias: [] });
+    await listarCategoriasDaFamilia('f1');
+    expect(categoriaService.listar).toHaveBeenCalledTimes(2);
   });
 });

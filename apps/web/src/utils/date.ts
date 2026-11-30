@@ -119,3 +119,13 @@ export function nomeDoMes(mesReferencia: string): string {
   const [year, month] = mesReferencia.split('-').map(Number);
   return new Date(year, month - 1, 1).toLocaleString('pt-BR', { month: 'long' });
 }
+
+/**
+ * Mês de um parâmetro de endereço (`?mes=`) para telas cuja pílula não passa do mês corrente:
+ * ausente, inválido ou futuro vale o corrente.
+ */
+export function mesDoEnderecoAteOCorrente(mes: string | null): string {
+  const corrente = getCurrentMonth();
+  const pedido = mesOuCorrente(mes);
+  return pedido > corrente ? corrente : pedido;
+}

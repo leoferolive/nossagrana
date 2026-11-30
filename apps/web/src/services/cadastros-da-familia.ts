@@ -7,7 +7,9 @@ const emVoo = new Map<string, Promise<unknown>>();
 const buscaUnica = <T>(chave: string, buscar: () => Promise<T>): Promise<T> => {
   const existente = emVoo.get(chave);
   if (existente) return existente as Promise<T>;
-  const busca = buscar().finally(() => emVoo.delete(chave));
+  const busca: Promise<T> = buscar().finally(() => {
+    if (emVoo.get(chave) === busca) emVoo.delete(chave);
+  });
   emVoo.set(chave, busca);
   return busca;
 };
@@ -25,3 +27,6 @@ export const listarMetodosDaFamilia = (familiaId: string) =>
   buscaUnica(`metodos|${familiaId}`, () => metodoPagamentoService.listar(familiaId));
 
 export const listarMinhasFamilias = () => buscaUnica('minhas', () => familiaService.listarMinhas());
+
+/** Descarta as buscas em voo (troca de família ou de conta): a resposta antiga não deve atender pedidos novos. */
+export const esquecerBuscasDosCadastros = (): void => emVoo.clear();

@@ -67,6 +67,54 @@ describe('OrcamentoPage: mês do endereço', () => {
   });
 });
 
+describe('OrcamentoPage: mês passado é só leitura', () => {
+  const limite = {
+    id: 'o1',
+    categoriaId: 'c1',
+    categoriaNome: 'Alimentação',
+    valorLimite: '500.00',
+    vigenciaInicio: '2026-03',
+    vigenciaFim: null,
+    totalGasto: '250.00',
+    percentual: 50,
+    status: 'ok' as const,
+  };
+  const abrirEm = (endereco: string) =>
+    renderPagina(<OrcamentoPage familiaId={familiaId} />, endereco);
+
+  beforeEach(() => mockService.getOrcamentos.mockResolvedValue({ orcamentos: [limite] }));
+
+  it('mês passado: mostra os limites sem adicionar nem editar, com o aviso e o link ao mês atual', async () => {
+    abrirEm('/planejar/limites?mes=2026-09');
+    await screen.findAllByText('Alimentação');
+    expect(screen.queryByRole('button', { name: 'Editar limite' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Adicionar Categoria/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Limites de setembro, só leitura. Para mudar, volte ao mês atual.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para o mês atual' })).toHaveAttribute(
+      'href',
+      '/planejar/limites',
+    );
+  });
+
+  it('mês passado sem limites não oferece "Configurar Orçamento"', async () => {
+    mockService.getOrcamentos.mockResolvedValue({ orcamentos: [] });
+    abrirEm('/planejar/limites?mes=2026-09');
+    await screen.findByText(/só leitura/);
+    expect(screen.queryByRole('button', { name: /Configurar Orçamento/ })).not.toBeInTheDocument();
+  });
+
+  it('mês corrente mantém editar e adicionar, sem o aviso', async () => {
+    abrirEm('/planejar/limites');
+    expect(
+      (await screen.findAllByRole('button', { name: 'Editar limite' })).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Adicionar Categoria/ })).toBeInTheDocument();
+    expect(screen.queryByText(/só leitura/)).not.toBeInTheDocument();
+  });
+});
+
 describe('OrcamentoPage', () => {
   it('renders heading', async () => {
     renderPagina(<OrcamentoPage familiaId={familiaId} />);

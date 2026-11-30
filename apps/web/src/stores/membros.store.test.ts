@@ -83,6 +83,19 @@ describe('useMembrosStore', () => {
     expect(useMembrosStore.getState().membros).toEqual([]);
   });
 
+  it('invalidar zera a família: a próxima leitura busca de novo e a resposta em voo é descartada', async () => {
+    listarMembros.mockResolvedValue({ membros: [membro('u1', 'Leo')] });
+    await useMembrosStore.getState().buscar('f1');
+
+    useMembrosStore.getState().invalidar();
+    expect(useMembrosStore.getState().familiaId).toBeNull();
+
+    listarMembros.mockResolvedValue({ membros: [membro('u1', 'Leo'), membro('u2', 'Ana')] });
+    await useMembrosStore.getState().buscar('f1');
+    expect(listarMembros).toHaveBeenCalledTimes(2);
+    expect(useMembrosStore.getState().membros).toHaveLength(2);
+  });
+
   it('é zerada por limparDadosDaFamilia', async () => {
     listarMembros.mockResolvedValue({ membros: [membro('u1', 'Leo')] });
     await useMembrosStore.getState().buscar('f1');

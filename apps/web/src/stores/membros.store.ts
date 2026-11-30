@@ -14,6 +14,11 @@ interface MembrosStore {
   /** Busca uma vez por família: não repete se já carregou ou está carregando; falha não fica guardada. */
   buscar: (familiaId: string) => Promise<void>;
   reset: () => void;
+  /**
+   * Descarta a lista (e qualquer busca em voo) depois de a família ganhar ou perder membro: quem
+   * lê a seguir busca de novo. Quem já está na tela só vê a mudança ao voltar a montar.
+   */
+  invalidar: () => void;
 }
 
 const VAZIO = { familiaId: null, membros: [], carregando: false, erro: null };
@@ -41,4 +46,5 @@ export const useMembrosStore = create<MembrosStore>((set, get) => ({
   },
 
   reset: () => set(VAZIO),
+  invalidar: () => set(VAZIO),
 }));

@@ -173,6 +173,26 @@ describe('PassoLazerPage > avisos', () => {
   });
 });
 
+describe('PassoLazerPage > falha ao carregar os membros', () => {
+  it('avisa e oferece "Tentar de novo" em vez de tratar a falha como "não sou admin"', async () => {
+    vi.mocked(familiaService.listarMembros).mockRejectedValueOnce(new Error('429'));
+    montar();
+    await cartaoDe('Leo');
+    const aviso = await screen.findByText('Não foi possível carregar a lista de pessoas.');
+    expect(aviso).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Editar direito/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Editar direito de Leo' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Não foi possível carregar a lista de pessoas.'),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('PassoLazerPage > direito', () => {
   it('o admin edita o direito pelo painel e a tela recarrega', async () => {
     montar();

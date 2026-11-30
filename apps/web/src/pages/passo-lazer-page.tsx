@@ -48,6 +48,20 @@ const AvisosDoLazer = ({ lazer }: { lazer: PlanoMes['lazer'] }) => (
   </>
 );
 
+/** Sem a lista de membros não dá para saber quem é admin: avisa em vez de esconder o editar em silêncio. */
+const AvisoDeMembros = ({ onTentarDeNovo }: { onTentarDeNovo: () => void }) => (
+  <p role="alert" className={AVISO}>
+    Não foi possível carregar a lista de pessoas.{' '}
+    <button
+      type="button"
+      onClick={onTentarDeNovo}
+      className="inline-flex min-h-11 items-center font-extrabold text-success underline"
+    >
+      Tentar de novo
+    </button>
+  </p>
+);
+
 interface RodapeDoLazerProps {
   pessoas: PlanoMesPessoaLazer[];
   categoriaConfigurada: boolean;
@@ -186,7 +200,7 @@ const ConteudoDoLazer = ({
   onAbrir,
   painelAberto,
 }: ConteudoDoLazerProps) => {
-  const { souAdmin } = useMembrosDaFamilia(familiaId);
+  const { souAdmin, erro: erroDeMembros, tentarDeNovo } = useMembrosDaFamilia(familiaId);
   const cartoes = useCartoesDeCredito(familiaId);
   return (
     <>
@@ -195,6 +209,7 @@ const ConteudoDoLazer = ({
         {nomeDoMes(plano.lazer.mesVencimento)}.
       </p>
       <AvisosDoLazer lazer={plano.lazer} />
+      {erroDeMembros && <AvisoDeMembros onTentarDeNovo={tentarDeNovo} />}
       <PessoasDoLazer
         plano={plano}
         mes={mes}

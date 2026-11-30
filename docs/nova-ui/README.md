@@ -143,8 +143,6 @@ correção:
 
 Pontos menores da Entrega 4 (PRs #202 e #203), sem correção:
 
-- Na régua do mês, a marca de fechamento do cartão fica coberta pela de "hoje"
-  quando caem no mesmo dia; a régua some quando o saldo falha.
 - O Extrato lê o `?mes=` só ao abrir; trocar de mês na tela não atualiza o
   endereço.
 - Com 429 na abertura do app, a família ativa é descartada e o usuário vai para
@@ -346,6 +344,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, pontos menores: o `ApiError` guarda o `code` do envelope de erro da API; o passo 4 mostra a mensagem por código (mês virou, categoria de Lazer ausente, liberação duplicada, só admin), o desfazer não cita a categoria e o 404 diz "O lazer de <nome> já tinha sido desfeito" e recarrega o plano; o Lançar só trata como lazer liberado o 409 `LANCAMENTO_DE_LIBERACAO_LAZER`. Código desconhecido mantém a mensagem genérica; um 409 sem código (disputa de lock) também, e recarrega o plano.
 - 2026-11-30 — Entrega 4, pontos menores: `getCurrentMonth` e `getTodayLocalISO` passam a ler o relógio de America/Sao_Paulo, e `mesCorrenteEmSaoPaulo` é a única implementação do mês corrente (a cópia local da página de métodos de pagamento saiu); o Lançar, as pílulas de mês, o Início, a régua, o Extrato, as categorias mais usadas e a data de "hoje" da entrada por voz seguem o mesmo relógio da API.
 - 2026-11-30 — Entrega 4, pontos menores: a busca compartilhada de cadastros (categorias, formas de pagamento, famílias) rejeita após 15 s e libera a chave em voo, então a próxima chamada vai de novo à API. Desvio do plano: o tempo limite é uma corrida no próprio `cadastros-da-familia.ts` (sem mexer nas assinaturas dos serviços), então a requisição pendurada não é abortada, só deixa de segurar as telas.
+- 2026-11-30 — Entrega 4, pontos menores: a marca de hoje leva o fechamento do cartão (anel `info` sobre o verde) e a legenda diz "Hoje fecha o <cartão>" ou "Hoje fecham N cartões"; com o resumo em erro a régua continua com as marcas e as legendas do dia e do fechamento, sem a barra nem a porcentagem, e o nome acessível acompanha ("Hoje é o dia 14 de 30 do mês").
 
 ## Decisões fechadas
 

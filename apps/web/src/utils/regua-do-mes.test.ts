@@ -54,7 +54,7 @@ describe('montarRegua: marcas', () => {
     expect(marcas.every((m) => m.tipo === 'futuro')).toBe(true);
   });
 
-  it('marca o dia de fechamento dos cartões ainda por vir, e o de hoje segue como "hoje"', () => {
+  it('marca o dia de fechamento dos cartões de hoje em diante; a marca de hoje continua "hoje" e leva o fechamento', () => {
     const { marcas } = montarRegua({
       ...base,
       cartoes: [
@@ -65,9 +65,9 @@ describe('montarRegua: marcas', () => {
       ],
     });
     expect(marcas[24]!.fechamento).toBe(true);
-    expect(marcas[13]).toMatchObject({ tipo: 'hoje', fechamento: false });
+    expect(marcas[13]).toMatchObject({ tipo: 'hoje', fechamento: true });
     expect(marcas[4]!.fechamento).toBe(false);
-    expect(marcas.filter((m) => m.fechamento)).toHaveLength(1);
+    expect(marcas.filter((m) => m.fechamento)).toHaveLength(2);
   });
 
   it('fechamento no dia 31 de um mês de 30 dias cai no último dia', () => {
@@ -116,9 +116,28 @@ describe('montarRegua: legenda', () => {
     expect(regua.legenda.fechamento).toBe('Dia 20 fecha o Itaú');
   });
 
-  it('fechamento hoje conta como o próximo', () => {
+  it('fechamento hoje conta como o próximo e a legenda diz "Hoje"', () => {
     const regua = montarRegua({ ...base, cartoes: [cartao('Nubank', 14)] });
-    expect(regua.legenda.fechamento).toBe('Dia 14 fecha o Nubank');
+    expect(regua.legenda.fechamento).toBe('Hoje fecha o Nubank');
+    const varios = montarRegua({ ...base, cartoes: [cartao('Nubank', 14), cartao('Itaú', 14)] });
+    expect(varios.legenda.fechamento).toBe('Hoje fecham 2 cartões');
+  });
+
+  it('com o resumo em erro (totais nulos): sem barra nem porcentagem, com marcas e legendas', () => {
+    const regua = montarRegua({
+      ...base,
+      receitas: null,
+      despesas: null,
+      cartoes: [cartao('Nubank', 25)],
+    });
+    expect(regua.preenchimento).toBeNull();
+    expect(regua.legenda).toEqual({
+      dia: 'Hoje, dia 14 de 30',
+      gasto: null,
+      fechamento: 'Dia 25 fecha o Nubank',
+    });
+    expect(regua.marcas).toHaveLength(30);
+    expect(regua.nomeAcessivel).toBe('Hoje é o dia 14 de 30 do mês');
   });
 
   it('fechamento que já passou no mês não é o próximo', () => {

@@ -237,6 +237,9 @@ describe('InicioPage', () => {
     await screen.findByText('Não foi possível carregar o saldo');
     expect(await screen.findByText('Mercado')).toBeInTheDocument();
     expect(await screen.findByText('1 de 4 prontos')).toBeInTheDocument();
+    // A régua segue sem a barra: o dia aparece, a porcentagem não.
+    expect(screen.getByText(/^Hoje, dia \d+ de \d+$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Saiu /)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('Saldo de novembro')).toBeInTheDocument();
   });

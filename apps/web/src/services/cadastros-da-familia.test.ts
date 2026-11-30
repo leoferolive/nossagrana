@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./auth.service', () => ({ familiaService: { listarMinhas: vi.fn() } }));
 vi.mock('./core-financeiro.service', () => ({
@@ -16,6 +16,10 @@ import {
 } from './cadastros-da-familia';
 
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  esquecerBuscasDosCadastros();
+});
 
 describe('cadastros da família com busca única', () => {
   it('pedidos simultâneos da mesma família viram uma requisição', async () => {
@@ -59,5 +63,41 @@ describe('cadastros da família com busca única', () => {
     vi.mocked(categoriaService.listar).mockResolvedValue({ categorias: [] });
     await listarCategoriasDaFamilia('f1');
     expect(categoriaService.listar).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('cadastros da família com tempo limite', () => {
+  it('busca pendurada rejeita após 15 s e a próxima chamada vai de novo à API', async () => {
+    vi.useFakeTimers();
+    vi.mocked(categoriaService.listar).mockReturnValueOnce(new Promise(() => undefined));
+    const primeira = listarCategoriasDaFamilia('f1');
+    const rejeitou = expect(primeira).rejects.toThrow(/15 s/);
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    await rejeitou;
+
+    vi.mocked(categoriaService.listar).mockResolvedValueOnce({ categorias: [] });
+    await expect(listarCategoriasDaFamilia('f1')).resolves.toEqual({ categorias: [] });
+    expect(categoriaService.listar).toHaveBeenCalledTimes(2);
+  });
+
+  it('quem pede durante a espera compartilha a mesma busca e o mesmo limite', async () => {
+    vi.useFakeTimers();
+    vi.mocked(familiaService.listarMinhas).mockReturnValue(new Promise(() => undefined));
+    const a = listarMinhasFamilias();
+    const b = listarMinhasFamilias();
+    const rejeitaram = Promise.allSettled([a, b]);
+
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    expect((await rejeitaram).map((r) => r.status)).toEqual(['rejected', 'rejected']);
+    expect(familiaService.listarMinhas).toHaveBeenCalledTimes(1);
+  });
+
+  it('busca que responde antes do limite não rejeita nem deixa timer pendente', async () => {
+    vi.useFakeTimers();
+    vi.mocked(metodoPagamentoService.listar).mockResolvedValue({ metodosPagamento: [] });
+    await listarMetodosDaFamilia('f1');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

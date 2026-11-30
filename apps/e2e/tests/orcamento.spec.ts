@@ -1,5 +1,5 @@
 /**
- * E2E do orçamento: limites por categoria (`/planejar/limites`) e o resumo no Início.
+ * E2E do orçamento: limites por categoria (`/planejar/limites`) e o aviso de limite estourado no Início.
  *
  * A tela de limites se alcança por Planejar > "Limites por categoria". Estratégia: categorias,
  * limites e lançamentos de apoio são criados pela API antes de abrir o app; o resultado é
@@ -177,23 +177,23 @@ test.describe('Orçamento', () => {
     await expect(barraPreenchida).toHaveClass(/bg-danger/, { timeout: 5_000 });
   });
 
-  // ── 3. Dashboard mostra progresso do orçamento ─────────────────────────────
-  test('dashboard mostra progresso do orçamento configurado', async ({
+  // ── 3. Início avisa o limite estourado ─────────────────────────────────────
+  test('o Início avisa o limite estourado e o aviso leva aos limites', async ({
     page,
     authContext,
     familiaId,
   }) => {
     const categoria = await api.criarCategoria(authContext.accessToken, familiaId, {
-      nome: 'Saúde Dashboard E2E',
+      nome: 'Saúde Início E2E',
       tipo: 'despesa',
     });
 
-    await setOrcamentoViaApi(page, authContext.accessToken, familiaId, categoria.id, '300.00');
+    await setOrcamentoViaApi(page, authContext.accessToken, familiaId, categoria.id, '100.00');
 
-    // Um gasto, para haver progresso a mostrar.
+    // Um gasto acima do limite: passou R$ 84,55.
     await api.criarTransacao(authContext.accessToken, familiaId, {
       tipo: 'despesa',
-      valor: '120.00',
+      valor: '184.55',
       categoriaId: categoria.id,
       descricao: 'Farmácia E2E',
       data: hojeEmSaoPaulo(),
@@ -201,14 +201,12 @@ test.describe('Orçamento', () => {
 
     await abrirInicio(page, authContext, familiaId);
 
-    // O cartão "Orçamento" do Início lista a categoria com o percentual e a barra de progresso
-    // (sem o orçamento ele mostraria "Nenhum orçamento configurado").
-    const secao = page.getByText('Orçamento', { exact: true }).locator('xpath=..');
-    await expect(secao).toBeVisible({ timeout: 10_000 });
-    await expect(secao.getByText('Saúde Dashboard E2E')).toBeVisible({ timeout: 10_000 });
-    await expect(secao).toContainText(/40%\s*—\s*R\$\s*120,00\/R\$\s*300,00/);
+    const aviso = page.getByRole('link', {
+      name: /Saúde Início E2E passou do limite em R\$\s*84,55/,
+    });
+    await expect(aviso).toBeVisible({ timeout: 10_000 });
 
-    const barra = secao.locator('.h-1\\.5.w-full.rounded-full');
-    await expect(barra.first()).toBeVisible({ timeout: 5_000 });
+    await aviso.click();
+    await expect(page).toHaveURL(/\/planejar\/limites$/);
   });
 });

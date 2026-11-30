@@ -118,12 +118,14 @@ test.describe('Onboarding', () => {
     await barraPrincipal(page).getByRole('link', { name: 'Início', exact: true }).click();
     await esperarTela(page, 'Início');
 
-    // Família nova: nada lançado, então saldo, receitas e despesas valem zero.
+    // Família nova: nada lançado, então o saldo, o que entrou e o que saiu valem zero.
     const zero = /R\$\s*0,00/;
-    await expect(page.getByText('Saldo', { exact: true }).locator('..')).toContainText(zero);
-    await expect(page.getByText('Receitas', { exact: true }).locator('..')).toContainText(zero);
-    await expect(page.getByText('Despesas', { exact: true }).locator('..')).toContainText(zero);
-    await expect(page.getByText('Nenhuma despesa registrada neste mês')).toBeVisible();
+    await expect(page.getByText('Família E2E Dashboard')).toBeVisible();
+    const saldo = page.getByRole('region', { name: 'Saldo do mês' });
+    await expect(saldo.getByText(/^R\$\s*0,00$/)).toBeVisible();
+    await expect(saldo.getByText(/^Entrou /)).toContainText(zero);
+    await expect(saldo.getByText(/^saiu /)).toContainText(zero);
+    await expect(page.getByText(/^Nenhum lançamento em /)).toBeVisible();
 
     // O id da família ativa (não secreto) fica guardado; nenhum token pode ir para o storage.
     const familiaAtiva = await page.evaluate(() =>

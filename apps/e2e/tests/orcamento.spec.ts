@@ -206,7 +206,9 @@ test.describe('Orçamento', () => {
     });
     await expect(aviso).toBeVisible({ timeout: 10_000 });
 
+    // O aviso leva ao mês da pílula do Início (o corrente).
     await aviso.click();
-    await expect(page).toHaveURL(/\/planejar\/limites$/);
+    const mes = hojeEmSaoPaulo().slice(0, 7);
+    await expect(page).toHaveURL(new RegExp(`/planejar/limites\\?mes=${mes}$`));
   });
 });

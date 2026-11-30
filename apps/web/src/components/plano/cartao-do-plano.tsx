@@ -2,7 +2,7 @@ import type { PlanoMes } from '@nossagrana/types';
 import { Link } from 'react-router';
 
 import { caminhoDoPasso } from '../../routes/caminhos';
-import { getCurrentMonth } from '../../utils/date';
+import { mesCorrenteEmSaoPaulo } from '../../utils/date';
 import { formatBRL } from '../../utils/formatting';
 import { situacaoDosPassos, type SituacaoDoPasso } from '../../utils/plano-mes';
 import { decimalParaCentavos, valorComSinal } from '../../utils/valor-monetario';
@@ -75,7 +75,7 @@ export const CartaoDoPlano = ({ plano, mes, somenteLeitura }: CartaoDoPlanoProps
   const emAndamento = situacoes.find((s) => s.estado === 'andamento');
   const proximo = PASSOS_DO_PLANO.find((dados) => dados.numero === emAndamento?.passo);
   const pendencias = pendenciasDoPlano(plano);
-  const continuarNoLazer = emAndamento?.passo === 4 && mes === getCurrentMonth();
+  const continuarNoLazer = emAndamento?.passo === 4 && mes === mesCorrenteEmSaoPaulo();
   return (
     <section aria-label="Plano do mês" className="flex flex-col gap-3">
       <div className="overflow-hidden rounded-[18px] bg-panel shadow-soft">

@@ -202,6 +202,23 @@ describe('PlanejarPage > plano do mês', () => {
     );
   });
 
+  it('aparelho em UTC na virada: "Continuar no lazer" vale para o mês corrente de São Paulo', async () => {
+    const tzOriginal = process.env.TZ;
+    process.env.TZ = 'UTC';
+    vi.setSystemTime(new Date('2026-12-01T01:00:00Z'));
+    configurarDados(planoComLazerEmAndamento());
+    vi.mocked(planoMesService.obter).mockImplementation(async (mes) => ({
+      ...planoComLazerEmAndamento(),
+      mes,
+    }));
+    renderPagina(<PlanejarPage familiaId="f1" />, '/planejar?mes=2026-11');
+    expect(await screen.findByRole('link', { name: 'Continuar no lazer' })).toHaveAttribute(
+      'href',
+      '/planejar/passo/lazer?mes=2026-11',
+    );
+    process.env.TZ = tzOriginal;
+  });
+
   it('no mês seguinte o passo 4 só informa: sem botão de continuar no lazer', async () => {
     vi.mocked(planoMesService.obter).mockImplementation(async (mes) => ({
       ...planoComLazerEmAndamento(),

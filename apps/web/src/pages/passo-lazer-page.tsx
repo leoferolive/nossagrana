@@ -18,7 +18,7 @@ import { useLazerDoPasso } from '../hooks/use-lazer-do-passo';
 import { useMembrosDaFamilia } from '../hooks/use-membros-da-familia';
 import { usePlanoMes } from '../hooks/use-plano-mes';
 import { CAMINHOS } from '../routes/caminhos';
-import { getCurrentMonth, nomeDoMes } from '../utils/date';
+import { mesCorrenteEmSaoPaulo, nomeDoMes } from '../utils/date';
 import { formatBRL } from '../utils/formatting';
 import { situacaoDosPassos } from '../utils/plano-mes';
 import { centavosParaDecimal } from '../utils/valor-monetario';
@@ -246,7 +246,7 @@ export const PassoLazerPage = ({ familiaId, mes }: PassoLazerPageProps) => {
   const { plano, carregando, erro, recarregar } = usePlanoMes(familiaId, mes);
   const lazer = useLazerDoPasso({ familiaId, mes });
   const [aberto, setAberto] = useState<PainelAberto | null>(null);
-  const somenteLeitura = mes !== getCurrentMonth();
+  const somenteLeitura = mes !== mesCorrenteEmSaoPaulo();
   const abrir =
     (tipo: PainelAberto['tipo']): PessoasDoLazerProps['onDesfazer'] =>
     (pessoa, origem) => {

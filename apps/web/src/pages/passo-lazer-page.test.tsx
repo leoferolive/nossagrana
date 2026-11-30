@@ -338,6 +338,27 @@ describe('PassoLazerPage > refazer e desfazer', () => {
   });
 });
 
+describe('PassoLazerPage > mês gravável pelo fuso de São Paulo', () => {
+  const tzOriginal = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = tzOriginal;
+  });
+
+  it('aparelho em UTC na virada: novembro (o corrente da API) escreve e dezembro só informa', async () => {
+    process.env.TZ = 'UTC';
+    vi.setSystemTime(new Date('2026-12-01T01:00:00Z'));
+    montar('2026-11');
+    await cartaoDe('Leo');
+    expect(screen.getByRole('button', { name: 'Confirmar lazer' })).toBeInTheDocument();
+    cleanup();
+
+    montar('2026-12');
+    await cartaoDe('Leo');
+    expect(screen.queryByRole('button', { name: 'Confirmar lazer' })).not.toBeInTheDocument();
+    expect(screen.getByText('Só o mês corrente pode liberar o lazer.')).toBeInTheDocument();
+  });
+});
+
 describe('PassoLazerPage > mês que não é o corrente', () => {
   it.each([
     ['passado', '2026-10'],

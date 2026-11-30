@@ -7,6 +7,7 @@ import {
   formatMesTitulo,
   getCurrentMonth,
   getTodayLocalISO,
+  mesCorrenteEmSaoPaulo,
   mesOuCorrente,
   nomeDoMes,
   shiftMonth,
@@ -183,5 +184,27 @@ describe('nomeDoMes', () => {
   it('devolve só o nome do mês, em minúsculas', () => {
     expect(nomeDoMes('2026-11')).toBe('novembro');
     expect(nomeDoMes('2026-03')).toBe('março');
+  });
+});
+
+describe('mesCorrenteEmSaoPaulo', () => {
+  const tzOriginal = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = tzOriginal;
+    vi.useRealTimers();
+  });
+
+  it('vale o mês de São Paulo, não o do aparelho: 01/12 01:00 UTC ainda é novembro lá', () => {
+    process.env.TZ = 'UTC';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T01:00:00Z'));
+    expect(getCurrentMonth()).toBe('2026-12');
+    expect(mesCorrenteEmSaoPaulo()).toBe('2026-11');
+  });
+
+  it('depois da meia-noite de São Paulo vira o mês', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T03:00:00Z'));
+    expect(mesCorrenteEmSaoPaulo()).toBe('2026-12');
   });
 });

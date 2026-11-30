@@ -1,6 +1,7 @@
 import type { TransacaoCreateRequest, TransacaoUpdateRequest } from '@nossagrana/types';
 import { useEffect, useState } from 'react';
 
+import type { TransacaoParaEditar } from '@/components/lancar/tipos-lancar';
 import type { Transacao } from '@/routes/contexto-logado';
 import { transacaoService } from '@/services/core-financeiro.service';
 import { novaChaveIdempotencia } from '@/services/idempotencia';
@@ -9,17 +10,7 @@ import { useTransacaoStore } from '@/stores/transacao.store';
 import { useAvisoDeLancamento } from './use-aviso-de-lancamento';
 import { usePainelLancar } from './use-painel-lancar';
 
-interface TransacaoEmEdicao {
-  id: string;
-  tipo: 'receita' | 'despesa';
-  valor: string;
-  categoriaId: string;
-  descricao: string | null;
-  data: string;
-  metodoPagamentoId: string | null;
-}
-
-const paraEdicao = (t: Transacao): TransacaoEmEdicao => ({
+const paraEdicao = (t: Transacao): TransacaoParaEditar => ({
   id: t.id,
   tipo: t.tipo,
   valor: t.valor,
@@ -27,6 +18,9 @@ const paraEdicao = (t: Transacao): TransacaoEmEdicao => ({
   descricao: t.descricao,
   data: t.data,
   metodoPagamentoId: t.metodoPagamentoId,
+  lazerDeUsuarioId: t.lazerDeUsuarioId,
+  lazerDaFamilia: t.lazerDaFamilia,
+  usuarioRegistrouId: t.usuarioRegistrouId,
 });
 
 /**
@@ -36,7 +30,7 @@ const paraEdicao = (t: Transacao): TransacaoEmEdicao => ({
  */
 export const useLancamento = (familiaId: string) => {
   const painel = usePainelLancar();
-  const [emMemoria, setEmMemoria] = useState<TransacaoEmEdicao | null>(null);
+  const [emMemoria, setEmMemoria] = useState<TransacaoParaEditar | null>(null);
   const sinalizarMudanca = useTransacaoStore((s) => s.sinalizarMudanca);
   const avisos = useAvisoDeLancamento(familiaId);
   const emEdicao = emMemoria?.id === painel.transacaoId ? emMemoria : null;

@@ -9,6 +9,7 @@ import { useAvisoStore } from '@/stores/aviso.store';
 import { CabecalhoDoPainel } from './lancar/cabecalho-do-painel';
 import { CamposDoLancamento } from './lancar/campos-do-lancamento';
 import { ConfirmarExclusao } from './lancar/confirmar-exclusao';
+import { erroDaGravacao } from './lancar/erro-do-lazer-liberado';
 import { RodapeSalvar } from './lancar/rodape-salvar';
 import type { DadosVoz, TransacaoParaEditar } from './lancar/tipos-lancar';
 
@@ -105,7 +106,7 @@ const PainelDeLancar = (props: TransacaoModalProps) => {
             rotulo={dados.editando ? 'Salvar alterações' : `Salvar ${dados.campos.tipo}`}
             motivo={dados.motivo}
             gravando={gravacao.gravando}
-            erro={gravacao.erro}
+            erro={erroDaGravacao(gravacao, transacaoParaEditar)}
             onSalvar={() => void gravacao.salvar()}
           />
         </footer>
@@ -115,7 +116,7 @@ const PainelDeLancar = (props: TransacaoModalProps) => {
           nome={transacaoParaEditar.descricao || dados.nomeDaCategoria}
           valor={transacaoParaEditar.valor}
           excluindo={exclusao.gravando}
-          erro={exclusao.erro}
+          erro={erroDaGravacao(exclusao, transacaoParaEditar)}
           onCancelar={() => setConfirmando(false)}
           onConfirmar={() => void exclusao.salvar()}
           devolverFocoPara={botaoExcluir}

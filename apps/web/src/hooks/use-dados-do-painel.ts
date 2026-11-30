@@ -8,7 +8,15 @@ import {
   categoriasParaSelecao,
   useCategoriaStore,
 } from '@/stores/categoria.store';
+import { useAuthSessionStore } from '@/stores/auth-session.store';
 import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
+import {
+  donoGravado,
+  lazerNaCriacao,
+  lazerNaEdicao,
+  type CamposDeLazer,
+} from '@/utils/lazer-do-lancamento';
+import { usuarioIdDoToken } from '@/utils/usuario-do-token';
 
 import { useCategoriasMaisUsadas } from './use-categorias-mais-usadas';
 import { montarCriacao, montarEdicao, useFormularioLancamento } from './use-formulario-lancamento';
@@ -45,6 +53,48 @@ const useReferenciasDaFamilia = (familiaId: string) => {
   }, [familiaId, categorias.length, metodos.length, setCategorias, setMetodos]);
 
   return { categorias, metodos };
+};
+
+interface DonoDoLazer {
+  /** O painel mostra "Lazer de quem": despesa numa categoria de papel lazer. */
+  visivel: boolean;
+  /** O dono marcado (id de membro ou "da família"); `null` quando não há como saber. */
+  dono: string | null;
+  /** O que entra no corpo do `POST` ou do `PATCH`. */
+  campos: CamposDeLazer;
+}
+
+interface EntradaDoLazer {
+  tipo: 'receita' | 'despesa';
+  categoriaPapel: 'lazer' | null | undefined;
+  escolhido: string | null;
+  edicao: TransacaoParaEditar | null | undefined;
+  usuarioId: string | null;
+}
+
+/**
+ * O lazer do lançamento: quando o painel pergunta "de quem", quem está marcado (o escolhido; senão
+ * o dono gravado na edição, ou quem está logado num lançamento novo) e o que enviar. Na edição o
+ * dono só vai se a pessoa mexeu no chip.
+ */
+const donoDoLazer = ({
+  tipo,
+  categoriaPapel,
+  escolhido,
+  edicao,
+  usuarioId,
+}: EntradaDoLazer): DonoDoLazer => {
+  const visivel = tipo === 'despesa' && categoriaPapel === 'lazer';
+  const dono = escolhido ?? (edicao ? donoGravado(edicao) : usuarioId);
+  const campos = edicao
+    ? lazerNaEdicao({
+        ehLazer: visivel,
+        dono,
+        mexido: escolhido !== null,
+        haviaDono: edicao.lazerDeUsuarioId !== null || edicao.lazerDaFamilia,
+      })
+    : lazerNaCriacao(visivel, dono);
+  return { visivel, dono, campos };
 };
 
 const motivoDoBloqueio = (
@@ -99,6 +149,17 @@ export const useDadosDoPainel = ({
   const categoriaIdValido = categoriaIdCompativel(categorias, campos.tipo, campos.categoriaId);
   const ehCredito = metodos.some((m) => m.id === campos.metodoPagamentoId && m.tipo === 'credito');
   const tipoOriginal = transacaoParaEditar?.tipo;
+  const usuarioId = usuarioIdDoToken(useAuthSessionStore((s) => s.accessToken));
+  const lazer = donoDoLazer({
+    tipo: campos.tipo,
+    categoriaPapel: categorias.find((c) => c.id === categoriaIdValido)?.papel,
+    escolhido: campos.lazerDono,
+    edicao: transacaoParaEditar,
+    usuarioId,
+  });
+  const cartaoEscolhido = metodos.find(
+    (m) => m.id === campos.metodoPagamentoId && m.tipo === 'credito',
+  );
 
   // Troca de tipo só preserva categoria ativa do novo tipo: uma inativa (fora
   // da lista) tem tipo desconhecido e a API rejeitaria a combinação.
@@ -109,18 +170,27 @@ export const useDadosDoPainel = ({
   };
 
   const gravar = async () => {
-    const entrada = { campos, categoriaId: categoriaIdValido, ehCredito };
+    const entrada = { campos, categoriaId: categoriaIdValido, ehCredito, lazer: lazer.campos };
     if (editando && onUpdate) return onUpdate(transacaoParaEditar.id, montarEdicao(entrada));
     return onSubmit(montarCriacao(entrada));
   };
 
   return {
     ...formulario,
+    familiaId,
     editando,
     metodos: opcoesDePagamento(metodos, transacaoParaEditar?.metodoPagamentoId),
     maisUsadas,
     categoriaIdValido,
     ehCredito,
+    lazer,
+    usuarioId,
+    cartaoEscolhido: cartaoEscolhido
+      ? {
+          dataFechamento: cartaoEscolhido.dataFechamento,
+          dataVencimento: cartaoEscolhido.dataVencimento,
+        }
+      : null,
     trocarTipo,
     gravar,
     motivo: motivoDoBloqueio(campos.tipo, campos.valor, categoriaIdValido),

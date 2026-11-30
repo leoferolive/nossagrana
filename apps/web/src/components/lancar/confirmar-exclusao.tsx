@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { useArmadilhaDeFoco } from '@/hooks/use-armadilha-de-foco';
 import { formatBRL } from '@/utils/formatting';
@@ -9,7 +9,7 @@ interface ConfirmarExclusaoProps {
   /** Valor como a API devolve (`'129.90'`). */
   valor: string;
   excluindo: boolean;
-  erro?: string | null;
+  erro?: ReactNode;
   onCancelar: () => void;
   onConfirmar: () => void;
   /** O botão que abriu a confirmação: o foco volta a ele ao fechar. */

@@ -1,6 +1,7 @@
 import type { PlanoMesPessoaLazer } from '@nossagrana/types';
 
 import { nomeDoMes } from '../../utils/date';
+import { vencimentoNoMes } from '../../utils/mes-do-lazer';
 import { decimalParaCentavos } from '../../utils/valor-monetario';
 
 /** O cartão de crédito da família, com os dias que decidem em que fatura a compra entra. */
@@ -13,17 +14,6 @@ export interface CartaoDoLazer {
 
 const temDias = (cartao: CartaoDoLazer): boolean =>
   cartao.dataFechamento !== null && cartao.dataVencimento !== null;
-
-const doisDigitos = (n: number): string => String(n).padStart(2, '0');
-
-const diasDoMes = (mes: string): number => {
-  const [ano = 0, numero = 1] = mes.split('-').map(Number);
-  return new Date(ano, numero, 0).getDate();
-};
-
-/** "05/11" no mês dado; vencimento além do fim do mês (31 em novembro) vale o último dia. */
-const vencimentoNoMes = (dia: number, mes: string): string =>
-  `${doisDigitos(Math.min(dia, diasDoMes(mes)))}/${mes.slice(5, 7)}`;
 
 /** O cartão único que dá o dia da fatura: o das compras ou, sem compras, o único com dias. */
 const cartaoDaFatura = (

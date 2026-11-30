@@ -34,7 +34,7 @@ export const categoria = (id: string, nome: string, tipo: 'despesa' | 'receita' 
   tipo,
   ativo: true,
   familiaId: 'f1',
-  papel: null,
+  papel: null as 'lazer' | null,
   criadoPor: 'u1',
   criadoEm: '2026-01-01',
 });
@@ -99,4 +99,7 @@ export const EDICAO = {
   descricao: null,
   data: '2026-03-05',
   metodoPagamentoId: null,
+  lazerDeUsuarioId: null,
+  lazerDaFamilia: false,
+  usuarioRegistrouId: 'u1',
 };

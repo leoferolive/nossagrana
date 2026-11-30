@@ -76,8 +76,8 @@ const lancamentos = [
   transacaoDeTeste({ id: 'c', descricao: 'Antiga', data: '2026-11-01', mesReferencia: '2026-11' }),
 ];
 
-const abrir = (onEditar = vi.fn()) => {
-  renderPagina(<InicioPage familiaId="f1" onEditarTransacao={onEditar} />);
+const abrir = (onEditar = vi.fn(), opcoes: { strict?: boolean } = {}) => {
+  renderPagina(<InicioPage familiaId="f1" onEditarTransacao={onEditar} />, '/', opcoes);
   return onEditar;
 };
 
@@ -110,6 +110,45 @@ afterEach(() => {
   useTransacaoStore.setState({ versao: 0 });
   useCategoriaStore.setState({ categorias: [] });
   useMetodoPagamentoStore.setState({ metodos: [] });
+});
+
+describe('InicioPage: requisições por abertura', () => {
+  const chamadas = () => ({
+    categorias: vi.mocked(categoriaService.listar).mock.calls.length,
+    metodos: vi.mocked(metodoPagamentoService.listar).mock.calls.length,
+    minhas: vi.mocked(familiaService.listarMinhas).mock.calls.length,
+    membros: vi.mocked(familiaService.listarMembros).mock.calls.length,
+    resumo: vi.mocked(coreFinanceiroService.getDashboardResumo).mock.calls.length,
+    limites: vi.mocked(coreFinanceiroService.getDashboardOrcamento).mock.calls.length,
+    plano: vi.mocked(planoMesService.obter).mock.calls.length,
+    lancamentos: vi.mocked(transacaoService.listar).mock.calls.length,
+  });
+
+  it('busca cada recurso uma vez, mesmo com blocos que usam o mesmo cadastro', async () => {
+    abrir();
+    await screen.findByText('Mercado');
+    await screen.findByText('Família Silva');
+    expect(chamadas()).toEqual({
+      categorias: 1,
+      metodos: 1,
+      minhas: 1,
+      membros: 1,
+      resumo: 1,
+      limites: 1,
+      plano: 1,
+      lancamentos: 1,
+    });
+  });
+
+  it('em StrictMode não passa de duas por recurso', async () => {
+    abrir(vi.fn(), { strict: true });
+    await screen.findByText('Mercado');
+    await screen.findByText('Família Silva');
+    Object.values(chamadas()).forEach((total) => expect(total).toBeLessThanOrEqual(2));
+    expect(chamadas().categorias).toBe(1);
+    expect(chamadas().metodos).toBe(1);
+    expect(chamadas().minhas).toBe(1);
+  });
 });
 
 describe('InicioPage', () => {
@@ -269,5 +308,16 @@ describe('InicioPage', () => {
     await act(async () => resolver(resumo('9999.00')));
 
     expect(screen.queryByText(/9\.999,00/)).not.toBeInTheDocument();
+  });
+
+  it('falha nos limites mostra "Não foi possível conferir os limites" e tentar de novo recarrega', async () => {
+    vi.mocked(coreFinanceiroService.getDashboardOrcamento).mockRejectedValueOnce(new Error('rede'));
+    abrir();
+    await screen.findByText('Não foi possível conferir os limites');
+    expect(await screen.findByText('Saldo de novembro')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(
+      await screen.findByRole('link', { name: /Alimentação passou do limite/ }),
+    ).toBeInTheDocument();
   });
 });

@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 
 import { CAMINHOS } from '../../routes/caminhos';
-import { getCurrentMonth, shiftMonth } from '../../utils/date';
+import { formatMesCurto, getCurrentMonth, shiftMonth } from '../../utils/date';
 import { IconExpandir, IconFamilia } from '../icons';
 import { MonthNav } from '../month-nav';
 
@@ -41,7 +41,7 @@ export const TopoDoInicio = ({ nomeDaFamilia, mes, onMesChange }: TopoDoInicioPr
     <Link
       to={CAMINHOS.familias}
       aria-label={nomeDaFamilia ? `${nomeDaFamilia}, trocar de família` : 'Trocar de família'}
-      className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 transition-colors hover:bg-surface"
+      className="-ml-1 inline-flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2.5 rounded-xl py-1 pl-1 pr-2 transition-colors hover:bg-surface"
     >
       <Avatar nome={nomeDaFamilia} />
       {nomeDaFamilia && (
@@ -54,6 +54,7 @@ export const TopoDoInicio = ({ nomeDaFamilia, mes, onMesChange }: TopoDoInicioPr
       onMesAnterior={() => onMesChange(shiftMonth(mes, -1))}
       onMesProximo={() => onMesChange(shiftMonth(mes, 1))}
       isCurrentMonth={mes >= getCurrentMonth()}
+      rotulo={formatMesCurto(mes).replace(' de ', ' ')}
     />
   </header>
 );

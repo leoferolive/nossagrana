@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { familiaService } from '../services/auth.service';
+import { listarMinhasFamilias } from '../services/cadastros-da-familia';
 import { aindaEhAFamiliaAtiva } from '../utils/familia-ativa';
 
 interface NomeDaFamiliaStore {
@@ -27,7 +27,7 @@ export const useNomeDaFamiliaStore = create<NomeDaFamiliaStore>((set, get) => ({
   async buscar(familiaId) {
     if (get().familiaId !== familiaId) set({ familiaId, nome: null });
     try {
-      const { familias } = await familiaService.listarMinhas();
+      const { familias } = await listarMinhasFamilias();
       if (!aindaEhAFamiliaAtiva(familiaId)) return;
       set({ nome: familias.find((f) => f.id === familiaId)?.nome ?? null });
     } catch {

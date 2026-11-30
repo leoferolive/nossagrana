@@ -8,6 +8,9 @@ import { IconAlerta, IconChevron } from '../icons';
 
 interface AvisoDeLimiteProps {
   limites: DashboardOrcamentoItem[];
+  /** Os limites não carregaram: sem a linha de aviso o usuário acharia que não há estouro. */
+  falhou: boolean;
+  onTentarDeNovo: () => void;
 }
 
 interface Estourado {
@@ -31,11 +34,25 @@ const textoDoAviso = ([maior, ...outros]: Estourado[]): string =>
     ? `${maior!.nome} passou do limite em ${formatBRL(centavosParaDecimal(maior!.excessoEmCentavos))}`
     : `${maior!.nome} e mais ${outros.length} passaram do limite`;
 
+const FalhaDosLimites = ({ onTentarDeNovo }: { onTentarDeNovo: () => void }) => (
+  <p className="mx-5 flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-text-dim">
+    <span role="alert">Não foi possível conferir os limites</span>
+    <button
+      type="button"
+      onClick={onTentarDeNovo}
+      className="inline-flex min-h-11 items-center font-extrabold text-success underline"
+    >
+      Tentar de novo
+    </button>
+  </p>
+);
+
 /**
  * Aviso de limite estourado: a categoria de maior excesso e, havendo mais, quantas passaram
  * junto. Leva a Limites por categoria. Sem limite estourado, não aparece.
  */
-export const AvisoDeLimite = ({ limites }: AvisoDeLimiteProps) => {
+export const AvisoDeLimite = ({ limites, falhou, onTentarDeNovo }: AvisoDeLimiteProps) => {
+  if (falhou) return <FalhaDosLimites onTentarDeNovo={onTentarDeNovo} />;
   const passaram = estourados(limites);
   if (passaram.length === 0) return null;
   return (

@@ -79,7 +79,11 @@ export const InicioPage = ({ familiaId, onEditarTransacao }: InicioPageProps) =>
           somenteInformar={mes < getCurrentMonth()}
           onTentarDeNovo={plano.recarregar}
         />
-        <AvisoDeLimite limites={dashboard.orcamento ?? []} />
+        <AvisoDeLimite
+          limites={dashboard.orcamento ?? []}
+          falhou={dashboard.erroOrcamento !== null}
+          onTentarDeNovo={dashboard.recarregar}
+        />
         <ExtratoContexto.Provider value={dados}>
           <UltimosLancamentos
             mes={mes}

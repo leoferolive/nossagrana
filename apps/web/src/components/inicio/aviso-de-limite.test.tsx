@@ -1,5 +1,5 @@
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { renderPagina } from '../../test/render-pagina';
 
@@ -23,7 +23,8 @@ const limite = (
   status,
 });
 
-const mostrar = (limites: Limite[]) => renderPagina(<AvisoDeLimite limites={limites} />);
+const mostrar = (limites: Limite[], falhou = false, onTentarDeNovo = vi.fn()) =>
+  renderPagina(<AvisoDeLimite limites={limites} falhou={falhou} onTentarDeNovo={onTentarDeNovo} />);
 
 describe('AvisoDeLimite', () => {
   it('não aparece sem limite estourado', () => {
@@ -67,5 +68,13 @@ describe('AvisoDeLimite', () => {
   it('tem altura de 48px', () => {
     mostrar([limite('Lazer', '100.00', '150.00', 'exceeded')]);
     expect(screen.getByRole('link')).toHaveClass('min-h-12');
+  });
+
+  it('falha ao carregar os limites mostra uma linha discreta com "Tentar de novo"', () => {
+    const onTentarDeNovo = vi.fn();
+    mostrar([], true, onTentarDeNovo);
+    expect(screen.getByText('Não foi possível conferir os limites')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(onTentarDeNovo).toHaveBeenCalled();
   });
 });

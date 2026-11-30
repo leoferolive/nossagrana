@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import type { CartaoDoLazer } from '@/components/plano/textos-do-lazer';
-import { metodoPagamentoService } from '@/services/core-financeiro.service';
+import { listarMetodosDaFamilia } from '@/services/cadastros-da-familia';
 import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
 import { aindaEhAFamiliaAtiva } from '@/utils/familia-ativa';
 
@@ -17,8 +17,7 @@ export const useCartoesDeCredito = (familiaId: string): CartaoDoLazer[] => {
 
   useEffect(() => {
     if (!familiaId) return;
-    metodoPagamentoService
-      .listar(familiaId)
+    listarMetodosDaFamilia(familiaId)
       .then((resposta) => {
         if (aindaEhAFamiliaAtiva(familiaId)) setMetodos(resposta.metodosPagamento);
       })

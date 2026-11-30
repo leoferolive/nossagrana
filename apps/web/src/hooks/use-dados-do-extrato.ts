@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 
 import type { DadosDoExtrato } from '@/components/extrato/extrato-contexto';
-import { categoriaService, metodoPagamentoService } from '@/services/core-financeiro.service';
+import { listarCategoriasDaFamilia, listarMetodosDaFamilia } from '@/services/cadastros-da-familia';
 import { useCategoriaStore } from '@/stores/categoria.store';
 import { useMetodoPagamentoStore } from '@/stores/metodo-pagamento.store';
 import { aindaEhAFamiliaAtiva } from '@/utils/familia-ativa';
@@ -22,8 +22,7 @@ const useCadastros = (familiaId: string, onErro: (mensagem: string) => void) => 
   useEffect(() => {
     if (!familiaId) return;
     if (metodos.length === 0) {
-      metodoPagamentoService
-        .listar(familiaId)
+      listarMetodosDaFamilia(familiaId)
         .then((res) => {
           if (aindaEhAFamiliaAtiva(familiaId)) {
             useMetodoPagamentoStore.getState().setMetodos(res.metodosPagamento);
@@ -32,8 +31,7 @@ const useCadastros = (familiaId: string, onErro: (mensagem: string) => void) => 
         .catch(() => onErro('Erro ao carregar métodos de pagamento'));
     }
     if (categorias.length === 0) {
-      categoriaService
-        .listar(familiaId)
+      listarCategoriasDaFamilia(familiaId)
         .then((res) => {
           if (aindaEhAFamiliaAtiva(familiaId)) {
             useCategoriaStore.getState().setCategorias(res.categorias);

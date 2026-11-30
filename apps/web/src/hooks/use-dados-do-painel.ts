@@ -2,7 +2,7 @@ import type { TransacaoCreateRequest, TransacaoUpdateRequest } from '@nossagrana
 import { useEffect } from 'react';
 
 import type { DadosVoz, TransacaoParaEditar } from '@/components/lancar/tipos-lancar';
-import { categoriaService, metodoPagamentoService } from '@/services/core-financeiro.service';
+import { listarCategoriasDaFamilia, listarMetodosDaFamilia } from '@/services/cadastros-da-familia';
 import {
   categoriaIdCompativel,
   categoriasParaSelecao,
@@ -40,16 +40,14 @@ const useReferenciasDaFamilia = (familiaId: string) => {
   useEffect(() => {
     if (!familiaId) return;
     if (categorias.length === 0) {
-      categoriaService
-        .listar(familiaId)
+      listarCategoriasDaFamilia(familiaId)
         .then((res) => {
           if (aindaEhAFamiliaAtiva(familiaId)) setCategorias(res.categorias);
         })
         .catch(() => {});
     }
     if (metodos.length === 0) {
-      metodoPagamentoService
-        .listar(familiaId)
+      listarMetodosDaFamilia(familiaId)
         .then((res) => {
           if (aindaEhAFamiliaAtiva(familiaId)) setMetodos(res.metodosPagamento);
         })

@@ -77,11 +77,14 @@ describe('useNomeDaFamiliaStore', () => {
   it('o nome de outra família não aparece enquanto a nova busca não chega', async () => {
     mockFamilias.listarMinhas.mockResolvedValue(minhas({ id: 'f1', nome: 'Silva' }));
     await estado().buscar('f1');
-    mockFamilias.listarMinhas.mockReturnValue(new Promise(() => {}));
+    let resolver: (v: ReturnType<typeof minhas>) => void = () => {};
+    mockFamilias.listarMinhas.mockReturnValue(new Promise((r) => (resolver = r)));
 
-    void estado().buscar('f2');
+    const busca = estado().buscar('f2');
 
     expect(estado()).toMatchObject({ familiaId: 'f2', nome: null });
+    resolver(minhas());
+    await busca;
   });
 
   it('descarta a resposta que chega depois da troca de família', async () => {

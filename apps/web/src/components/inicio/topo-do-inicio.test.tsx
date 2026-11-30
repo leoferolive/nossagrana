@@ -42,4 +42,11 @@ describe('TopoDoInicio', () => {
     topo('Silva');
     expect(screen.getByRole('heading', { level: 1, name: 'Início' })).toHaveClass('sr-only');
   });
+
+  it('a pílula usa o mês curto e não quebra linha; o botão da família ocupa o que sobra', () => {
+    topo('Casa Verde');
+    const rotulo = screen.getByText('out. 2026');
+    expect(rotulo).toHaveClass('whitespace-nowrap');
+    expect(screen.getByRole('link', { name: /trocar de família/ })).toHaveClass('flex-1');
+  });
 });

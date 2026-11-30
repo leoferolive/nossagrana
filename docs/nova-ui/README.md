@@ -26,15 +26,19 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 
 ## Checkpoint
 
-**Estado em 2026-11-29:** Entregas 1, 2 e 3 concluídas. Entrega 4 em andamento:
-o backend do plano do mês está em dev (#198, `v1.0.67`). **Próximo passo:** o PR
-do Planejar com os passos 1 a 3, com plano em
-`docs/superpowers/plans/2026-11-29-nova-ui-entrega-4-pr2-planejar.md` na branch
-`feat/nova-ui-e4-planejar`. Depois, o passo 4 com "Lazer de quem" no Lançar, e o
-Início.
+**Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 em andamento:
+backend do plano do mês (#198) em dev; o PR do Planejar com os passos 1 a 3 está
+pronto. **Próximo passo:** o PR do passo 4 (Lazer de cada um) com "Lazer de
+quem" no Lançar; depois, o Início.
 
-Decisão pendente com o usuário: hoje qualquer membro da família pode liberar e
-desfazer o lazer de todos; só o direito é restrito a admin.
+Decisões pendentes com o usuário:
+
+- Hoje qualquer membro da família pode liberar e desfazer o lazer de todos; só o
+  direito é restrito a admin.
+- A pílula de mês do Planejar não avança além do mês corrente; planejar o mês
+  seguinte só pelo endereço (`/planejar?mes=AAAA-MM`).
+- O cabeçalho de passo pinta cada segmento pelo estado do passo; o passo aberto
+  não se destaca quando já está pronto.
 
 Cada PR segue este fluxo: um subagente desenvolve, outro testa
 e valida, outro revisa e abre o PR; com o review do Codex sem pendências e o CI

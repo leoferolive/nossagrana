@@ -27,9 +27,10 @@ será construído vira item em [Perguntas em aberto](#perguntas-em-aberto).
 ## Checkpoint
 
 **Estado em 2026-11-30:** Entregas 1, 2 e 3 concluídas. Entrega 4 em andamento:
-backend do plano do mês (#198) e Planejar com os passos 1 a 3 (#201) mergeados e
-em dev (v1.0.69). **Próximo passo:** o PR do passo 4 (Lazer de cada um) com
-"Lazer de quem" no Lançar; depois, o Início.
+backend do plano do mês (#198), Planejar com os passos 1 a 3 (#201) e o passo 4
+com "Lazer de quem" no Lançar (#202) mergeados e em dev (v1.0.70).
+**Próximo passo:** o PR do Início (saldo, régua do mês, plano, aviso e últimos
+lançamentos), que fecha a Entrega 4.
 
 Decisões pendentes com o usuário:
 
@@ -315,6 +316,7 @@ Pontos menores que ficaram da Entrega 1 (revisão e validação do PR 2):
 - 2026-11-30 — Entrega 4, PR 3, achados do Codex: aprovar solicitação e remover membro em Configurações da família invalidam a store de membros (`invalidar`), então Lançar, Extrato e passo 4 buscam a lista de novo ao voltar e não deixam selecionar quem saiu; o passo 4 avisa "Não foi possível carregar a lista de pessoas." com "Tentar de novo" quando `/membros` falha, em vez de tratar a falha como não-admin e esconder o editar direito.
 - 2026-11-30 — Entrega 4, PR 3, achados do Codex (2ª rodada): `buscar` da store de membros revalida a cada chamada (cada tela que monta), mantém a lista na tela durante a recarga, não mostra erro se a revalidação falha com lista já carregada e só evita busca duplicada quando uma está em voo (um número de geração descarta resposta de família anterior); `useCartoesDeCredito` e `useDadosDoPainel` ignoram a resposta de categorias e formas de pagamento quando a família ativa mudou no meio do pedido (`aindaEhAFamiliaAtiva`), que antes gravava dados da família anterior na store global.
 - 2026-11-30 — Entrega 4, PR 3, achado do Codex (3ª rodada): o mês em que o passo 4 escreve e o "Continuar no lazer" do Planejar passam a usar `mesCorrenteEmSaoPaulo()` (utils/date.ts, `Intl` com America/Sao_Paulo), o mesmo relógio da API, em vez do fuso do aparelho; na virada do mês, um aparelho em UTC oferecia o mês novo (409) e travava o que a API ainda aceita. As outras telas seguem com `getCurrentMonth`.
+- 2026-11-30 — Entrega 4, PR 4, tarefa 1: a régua do mês (`utils/regua-do-mes.ts` e `components/inicio/regua-do-mes.tsx`) calcula tudo sobre o texto AAAA-MM-DD, sem conversão de fuso: dias do mês (fevereiro 28/29), marcas passadas, "hoje" e futuras, barra de despesas sobre receitas limitada a 100% (sem receitas, barra vazia e "Sem receitas lançadas"; acima de 100% a legenda diz "Saiu mais do que entrou", em vez de repetir um número que a barra não mostra) e o próximo fechamento a partir de hoje (cartão sem dia não entra; dia 31 num mês de 30 dias fecha no último dia; mês passado e futuro não têm a frase). Marcas de fechamento só aparecem de hoje em diante. Cores novas viram os tokens `regua-trilho`, `regua-passado` e `regua-futuro` (sem teste de contraste: são decorativas e a régua tem nome acessível).
 
 ## Decisões fechadas
 

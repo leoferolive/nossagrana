@@ -20,6 +20,13 @@ MAX_BACKUP_AGE_HOURS="${MAX_BACKUP_AGE_HOURS:-26}"
 MIN_BACKUP_BYTES="${MIN_BACKUP_BYTES:-10240}"
 MIN_MIGRATIONS="${MIN_MIGRATIONS:-1}"
 PG_READY_TIMEOUT_SECONDS="${PG_READY_TIMEOUT_SECONDS:-60}"
+# Catch-up após o host ficar fora do ar: o CronJob tem startingDeadlineSeconds
+# largo, então drill e pg-backup disparam juntos quando o cluster volta. Com
+# espera > 0, aguarda um dump com menos de FRESH_BACKUP_MAX_AGE_MIN antes de
+# selecionar; esgotada a espera, segue e o check_freshness decide.
+FRESH_BACKUP_WAIT_SECONDS="${FRESH_BACKUP_WAIT_SECONDS:-0}"
+FRESH_BACKUP_MAX_AGE_MIN="${FRESH_BACKUP_MAX_AGE_MIN:-1200}"
+FRESH_BACKUP_POLL_SECONDS="${FRESH_BACKUP_POLL_SECONDS:-30}"
 REQUIRED_TABLES="${REQUIRED_TABLES:-users familias usuario_familia convites categorias metodos_pagamento transacoes orcamento_categoria snapshots_mensais cofrinhos movimentacoes_cofrinho templates_transacao}"
 NON_EMPTY_TABLES="${NON_EMPTY_TABLES:-users familias}"
 
@@ -58,6 +65,23 @@ psql_admin() {
 
 psql_drill() {
   psql -X -q -A -t -v ON_ERROR_STOP=1 -d "$DRILL_DB_NAME" "$@"
+}
+
+has_fresh_backup() {
+  [ -n "$(find "$BACKUP_DIR" -maxdepth 1 -name 'pg-all-*.sql.gz' -mmin "-$FRESH_BACKUP_MAX_AGE_MIN" 2>/dev/null | head -n 1)" ]
+}
+
+wait_for_fresh_backup() {
+  waited=0
+  while ! has_fresh_backup; do
+    if [ "$waited" -ge "$FRESH_BACKUP_WAIT_SECONDS" ]; then
+      [ "$waited" -eq 0 ] || log "nenhum dump recente após ${waited}s; seguindo com o mais recente"
+      return 0
+    fi
+    log "aguardando dump recente do pg-backup (${waited}s/${FRESH_BACKUP_WAIT_SECONDS}s)"
+    sleep "$FRESH_BACKUP_POLL_SECONDS"
+    waited=$((waited + FRESH_BACKUP_POLL_SECONDS))
+  done
 }
 
 select_latest_backup() {
@@ -170,6 +194,7 @@ report_success() {
 }
 
 main() {
+  wait_for_fresh_backup
   select_latest_backup
   log "artefato selecionado: $ARTIFACT"
   check_freshness

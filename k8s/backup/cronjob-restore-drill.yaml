@@ -16,14 +16,18 @@ spec:
   # do self-workflows); explícito evita drift se o nó mudar.
   timeZone: America/Sao_Paulo
   concurrencyPolicy: Forbid
-  startingDeadlineSeconds: 3600
+  # Fallback p/ host fora do ar: horário perdido (nó travado, reboot) roda uma
+  # vez quando o cluster volta, até 20h depois. Junto com o pg-backup, que
+  # também faz catch-up; o drill espera o dump novo (FRESH_BACKUP_WAIT_SECONDS).
+  startingDeadlineSeconds: 72000
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
       # Sem retry: um drill que falha é evidência — reexecutar mascararia a falha.
       backoffLimit: 0
-      activeDeadlineSeconds: 900
+      # 15 min de espera pelo dump no catch-up + ~3 min de restore.
+      activeDeadlineSeconds: 1800
       template:
         metadata:
           labels:
@@ -101,6 +105,8 @@ spec:
                 # RPO 24h + margem para duração/atraso do pg-backup.
                 - name: MAX_BACKUP_AGE_HOURS
                   value: '26'
+                - name: FRESH_BACKUP_WAIT_SECONDS
+                  value: '900'
               resources:
                 requests:
                   cpu: 20m

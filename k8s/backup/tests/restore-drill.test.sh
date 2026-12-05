@@ -221,6 +221,33 @@ test_fails_when_backup_is_stale() {
   expect_failure_at_stage "falha quando o backup mais recente excede o RPO" "freshness"
 }
 
+test_waits_for_fresh_backup_during_catchup() {
+  # Catch-up após o host ficar fora: drill e pg-backup disparam juntos; o drill
+  # deve esperar o dump novo em vez de testar (ou reprovar) o antigo.
+  local dir
+  dir="$(new_backup_dir)"
+  copy_fixture "$dir" "pg-all-2026-09-20.sql.gz"
+  touch -d '30 hours ago' "$dir/pg-all-2026-09-20.sql.gz"
+  (sleep 4 && copy_fixture "$dir" "pg-all-2026-09-22.sql.gz") &
+  run_drill "$dir" FRESH_BACKUP_WAIT_SECONDS=60 FRESH_BACKUP_POLL_SECONDS=1
+  wait
+  if [ "$DRILL_EXIT" -eq 0 ] &&
+    grep -q '"artifact":"pg-all-2026-09-22.sql.gz"' <<<"$DRILL_OUTPUT"; then
+    pass "aguarda o dump novo do pg-backup quando o mais recente está velho (catch-up)"
+  else
+    fail "aguarda o dump novo do pg-backup quando o mais recente está velho (catch-up)"
+  fi
+}
+
+test_stale_backup_still_fails_after_wait_expires() {
+  local dir
+  dir="$(new_backup_dir)"
+  copy_fixture "$dir" "pg-all-2026-09-20.sql.gz"
+  touch -d '30 hours ago' "$dir/pg-all-2026-09-20.sql.gz"
+  run_drill "$dir" MAX_BACKUP_AGE_HOURS=26 FRESH_BACKUP_WAIT_SECONDS=2 FRESH_BACKUP_POLL_SECONDS=1
+  expect_failure_at_stage "esgotada a espera, backup velho ainda reprova no RPO" "freshness"
+}
+
 test_fails_when_backup_is_too_small() {
   local dir
   dir="$(new_backup_dir)"
@@ -313,6 +340,8 @@ main() {
   test_does_not_leak_secrets
   test_fails_without_backup
   test_fails_when_backup_is_stale
+  test_waits_for_fresh_backup_during_catchup
+  test_stale_backup_still_fails_after_wait_expires
   test_fails_when_backup_is_too_small
   test_fails_when_gzip_is_corrupted
   test_fails_when_checksum_sidecar_mismatches

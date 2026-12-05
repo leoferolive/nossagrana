@@ -19,3 +19,11 @@ trustPolicy: no-downgrade # impede que updates rebaixem settings de seguranca
 trustPolicyExclude:
   - rollup@2.80.0
   - semver@6.3.1
+
+# Excecao restrita ao minimumReleaseAge (GHSA-37g9-w4hg-h9qr, ws high):
+# ws >=8.23.0 passou a exigir Sec-WebSocket-Version como string e o injectWS do
+# @fastify/websocket <11.3.8 envia o numero 13 (handshake 400 nos testes). A
+# 11.3.8 (publicada 01/12/2026) e' a unica com a correcao. Remover em 08/12/2026,
+# quando ela completa os 7 dias.
+minimumReleaseAgeExclude:
+  - '@fastify/websocket@11.3.8'

@@ -24,11 +24,9 @@ vi.mock('@/contexts/use-auth', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     accessToken: 'tok',
-    refreshToken: 'ref',
     login: vi.fn(),
     logout: vi.fn(),
     setAccessToken: vi.fn(),
-    setRefreshToken: vi.fn(),
   }),
 }));
 
@@ -86,10 +84,7 @@ afterEach(() => {
 beforeEach(() => {
   useTemplateTransacaoStore.setState({
     templates: [],
-    valores: {},
-    mesReferencia: '2026-03',
     carregando: false,
-    salvando: false,
     erro: null,
     fetchTemplates: mockFetchTemplates,
   });
@@ -318,6 +313,7 @@ describe('TemplatesGerenciarModal', () => {
         tipo: 'receita' as const,
         ativo: true,
         familiaId: 'f1',
+        papel: null,
         criadoPor: 'u1',
         criadoEm: '2026-01-01',
       },
@@ -327,6 +323,7 @@ describe('TemplatesGerenciarModal', () => {
         tipo: 'despesa' as const,
         ativo: true,
         familiaId: 'f1',
+        papel: null,
         criadoPor: 'u1',
         criadoEm: '2026-01-01',
       },

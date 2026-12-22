@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { ApiError } from '../services/api-client';
 import { wsTicketService } from '../services/ws-ticket.service';
 
-import { useDashboardStore } from './dashboard.store';
+import { useTransacaoStore } from './transacao.store';
 
 const getWsUrl = (): string => {
   if (typeof import.meta !== 'undefined' && import.meta.env.VITE_WS_URL) {
@@ -134,7 +134,8 @@ export const useWebSocketStore = create<WebSocketStore>((set, get) => {
       try {
         const msg = JSON.parse(event.data as string);
         if (msg.tipo === 'transacao:alterada') {
-          useDashboardStore.getState().fetchAll(opts.familiaId);
+          // Quem exibe lançamentos (Início, Extrato, plano) recarrega pela `versao`.
+          useTransacaoStore.getState().sinalizarMudanca();
         }
       } catch {
         // ignora mensagens malformadas

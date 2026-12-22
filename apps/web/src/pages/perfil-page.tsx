@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react';
 
-import { FirstTimeTour } from '../components/first-time-tour';
-import { IconVoltar } from '../components/icons';
+import { CabecalhoDetalhe } from '../components/cabecalho-detalhe';
 import { useAuth } from '@/contexts/use-auth';
 
+import { CAMINHOS } from '../routes/caminhos';
 import { ApiError } from '../services/api-client';
 import { coreFinanceiroService } from '../services/core-financeiro.service';
-
-interface PerfilPageProps {
-  onBack: () => void;
-}
+import { CAMPO_CLASSES } from '../components/ui/campo-classes';
 
 // Tempo para o usuário ler o aviso antes do logout forçado.
 const LOGOUT_APOS_TROCA_DE_SENHA_MS = 2500;
@@ -19,7 +16,7 @@ const mensagemErroTrocaDeSenha = (error: unknown): string =>
     ? 'Senha atual incorreta.'
     : 'Não foi possível alterar a senha. Tente novamente.';
 
-export const PerfilPage = ({ onBack }: PerfilPageProps) => {
+export const PerfilPage = () => {
   const { logout } = useAuth();
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
@@ -73,37 +70,15 @@ export const PerfilPage = ({ onBack }: PerfilPageProps) => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg">
+      <div className="flex min-h-full items-center justify-center bg-bg">
         <p className="text-text-muted">Carregando...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg">
-      <FirstTimeTour
-        tourKey="perfil"
-        steps={[
-          {
-            icon: '👤',
-            title: 'Seu perfil',
-            description:
-              'Atualize seu nome de exibição e altere sua senha. Seu e-mail é usado para login e não pode ser alterado.',
-          },
-        ]}
-      />
-
-      <header className="flex items-center gap-3 border-b border-border px-4 py-4">
-        <button
-          type="button"
-          aria-label="Voltar"
-          onClick={onBack}
-          className="text-text-muted transition hover:text-text"
-        >
-          <IconVoltar size={20} />
-        </button>
-        <h1 className="text-lg font-bold text-text">Perfil</h1>
-      </header>
+    <div className="flex min-h-full flex-col bg-bg">
+      <CabecalhoDetalhe titulo="Perfil" origem={CAMINHOS.mais} />
 
       <div className="flex-1 space-y-6 p-4">
         {/* Dados pessoais */}
@@ -119,7 +94,7 @@ export const PerfilPage = ({ onBack }: PerfilPageProps) => {
               type="text"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className={CAMPO_CLASSES}
             />
           </div>
 
@@ -127,13 +102,7 @@ export const PerfilPage = ({ onBack }: PerfilPageProps) => {
             <label htmlFor="email" className="mb-1 block text-sm font-medium text-text">
               Email
             </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              disabled
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-muted"
-            />
+            <input id="email" type="email" value={email} disabled className={CAMPO_CLASSES} />
           </div>
 
           <button
@@ -163,7 +132,7 @@ export const PerfilPage = ({ onBack }: PerfilPageProps) => {
               type="password"
               value={senhaAtual}
               onChange={(e) => setSenhaAtual(e.target.value)}
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className={CAMPO_CLASSES}
             />
           </div>
 
@@ -176,7 +145,7 @@ export const PerfilPage = ({ onBack }: PerfilPageProps) => {
               type="password"
               value={novaSenha}
               onChange={(e) => setNovaSenha(e.target.value)}
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className={CAMPO_CLASSES}
             />
           </div>
 

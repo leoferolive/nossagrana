@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import { useAuth } from '../contexts/use-auth';
+import { useAuthSessionStore } from '../stores/auth-session.store';
 
 vi.mock('../services/core-financeiro.service', () => ({
   lazyApiClient: { request: vi.fn() },
@@ -18,12 +19,26 @@ vi.mock('../services/core-financeiro.service', () => ({
     desativar: vi.fn().mockResolvedValue({ success: true }),
   },
   coreFinanceiroService: {
+    getDashboardResumo: vi.fn().mockResolvedValue({
+      mesReferencia: '2026-11',
+      totalReceitas: '0.00',
+      totalDespesas: '0.00',
+      saldo: '0.00',
+      mesAnterior: null,
+    }),
+    getDashboardOrcamento: vi.fn().mockResolvedValue([]),
     getOrcamentos: vi.fn().mockResolvedValue({ orcamentos: [] }),
     getRelatorioDistribuicao: vi.fn().mockResolvedValue({ distribuicao: [] }),
     getRelatorioPorUsuario: vi.fn().mockResolvedValue({ porUsuario: [] }),
     getRelatorioTendencias: vi.fn().mockResolvedValue({ meses: [] }),
     getPerfil: vi.fn().mockResolvedValue({ nome: 'Demo', email: 'demo@example.com' }),
     getHistorico: vi.fn().mockResolvedValue({ meses: [] }),
+    getFatura: vi.fn().mockResolvedValue({
+      metodoPagamentoId: 'm1',
+      mesReferencia: '2026-11',
+      total: '0.00',
+      transacoes: [],
+    }),
   },
   metodoPagamentoService: {
     listar: vi.fn().mockResolvedValue({ metodosPagamento: [] }),
@@ -32,9 +47,27 @@ vi.mock('../services/core-financeiro.service', () => ({
   },
 }));
 
+// Plano do mês com uma conta fixa por lançar: o passo 2 fica em andamento e há o botão "Continuar".
+vi.mock('../services/plano-mes.service', async () => {
+  const { itemDoPlano, passoDoPlano, planoDoMes } = await import('./fabricas-plano');
+  return {
+    planoMesService: {
+      obter: vi.fn(async (mes: string) =>
+        planoDoMes({
+          mes,
+          contasFixas: passoDoPlano(
+            [itemDoPlano('Aluguel', { valorPadrao: '1000.00' })],
+            '1000.00',
+          ),
+        }),
+      ),
+    },
+  };
+});
+
 vi.mock('../services/auth.service', () => ({
   authService: {
-    login: vi.fn().mockResolvedValue({ accessToken: 'at', refreshToken: 'rt' }),
+    login: vi.fn().mockResolvedValue({ accessToken: 'at' }),
     register: vi.fn().mockResolvedValue({ user: {} }),
     logout: vi.fn().mockResolvedValue(undefined),
   },
@@ -85,30 +118,11 @@ vi.mock('../contexts/use-auth', () => ({
   useAuth: vi.fn(() => ({
     isAuthenticated: true,
     accessToken: 'token',
-    refreshToken: 'rt',
     familiaIdAtiva: 'fam-test',
     login: vi.fn(),
     logout: vi.fn(),
     setAccessToken: vi.fn(),
-    setRefreshToken: vi.fn(),
     updateFamiliaIdAtiva: vi.fn(),
-  })),
-}));
-
-// fetchAll precisa de identidade estável entre renders: DashboardPage a usa como
-// dependência de useEffect (src/pages/dashboard-page.tsx). Uma factory que cria um
-// vi.fn() novo a cada chamada do hook quebra essa estabilidade e, combinada com o
-// fetchAll real (não mockado) de useCofrinhoStore disparando set() a cada chamada,
-// gera um loop infinito de render que trava o event loop nos testes.
-const dashboardFetchAll = vi.fn();
-vi.mock('../stores/dashboard.store', () => ({
-  useDashboardStore: vi.fn(() => ({
-    resumo: null,
-    graficos: null,
-    orcamento: [],
-    loading: false,
-    error: null,
-    fetchAll: dashboardFetchAll,
   })),
 }));
 
@@ -143,6 +157,9 @@ export const makeTransacao = (overrides: Record<string, unknown> = {}) => ({
   valorTotal: null,
   valorParcela: null,
   transacaoPaiId: null,
+  lazerDeUsuarioId: null,
+  lazerDaFamilia: false,
+  templateId: null,
   criadoEm: '2026-03-10T00:00:00Z',
   atualizadoEm: '2026-03-10T00:00:00Z',
   ...overrides,
@@ -154,15 +171,53 @@ export const resetAppMocks = () => {
   vi.mocked(useAuth).mockImplementation(() => ({
     isAuthenticated: true,
     accessToken: 'token',
-    refreshToken: 'rt',
     familiaIdAtiva: 'fam-test',
     login: vi.fn(),
     logout: vi.fn(),
     setAccessToken: vi.fn(),
-    setRefreshToken: vi.fn(),
     updateFamiliaIdAtiva: vi.fn(),
   }));
+  useAuthSessionStore.setState({ familiaIdAtiva: 'fam-test' });
 };
+
+interface OpcoesSessao {
+  autenticado?: boolean;
+  familiaAtiva?: string | null;
+}
+
+/**
+ * Sessão com estado, como a real: `login` autentica, `logout` encerra e
+ * `updateFamiliaIdAtiva` escolhe a família. Por padrão nasce anônima. Sem estado, o
+ * cadastro e o login não sairiam do lugar, porque as guardas de rota barram quem não
+ * tem sessão em qualquer endereço que não seja o de entrada.
+ */
+export const mockSessao = ({ autenticado = false, familiaAtiva = null }: OpcoesSessao = {}) => {
+  let estaAutenticado = autenticado;
+  let familia = familiaAtiva;
+  // O `useAuth` é falso, mas as telas e as stores perguntam a família ativa à store real
+  // (`aindaEhAFamiliaAtiva`): as duas precisam concordar.
+  const escolherFamilia = (id: string | null) => {
+    familia = id;
+    useAuthSessionStore.setState({ familiaIdAtiva: id });
+  };
+  escolherFamilia(familia);
+  vi.mocked(useAuth).mockImplementation(() => ({
+    isAuthenticated: estaAutenticado,
+    accessToken: estaAutenticado ? 'token' : null,
+    familiaIdAtiva: familia,
+    login: vi.fn(() => {
+      estaAutenticado = true;
+    }),
+    logout: vi.fn(() => {
+      estaAutenticado = false;
+      escolherFamilia(null);
+    }),
+    setAccessToken: vi.fn(),
+    updateFamiliaIdAtiva: vi.fn(escolherFamilia),
+  }));
+};
+
+export const mockSessaoQueEntraAoLogar = () => mockSessao();
 
 export const fillSignUpForm = () => {
   fireEvent.change(screen.getByLabelText(/nome/i), {

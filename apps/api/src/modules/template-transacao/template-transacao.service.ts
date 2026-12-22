@@ -260,6 +260,7 @@ async function criarLancamento(
     mesReferencia: contexto.mesReferencia,
     usuarioRegistrouId: contexto.usuarioId,
     metodoPagamentoId: template.metodoPagamentoId,
+    templateId: template.id,
   });
 }
 
@@ -269,16 +270,21 @@ async function aportarItem(
   { template, valor, cofrinhoId, categoriaId }: AportePlanejado & { categoriaId: string },
   contexto: ContextoAplicacao,
 ): Promise<void> {
-  await aportarNoEscopo(repos, {
-    cofrinhoId,
-    familiaId: contexto.familiaId,
-    valor,
-    descricao: template.nome,
-    registradoPor: contexto.usuarioId,
-    mesReferencia: contexto.mesReferencia,
-    data: contexto.data,
-    categoriaId,
-  });
+  await aportarNoEscopo(
+    repos,
+    {
+      cofrinhoId,
+      familiaId: contexto.familiaId,
+      valor,
+      descricao: template.nome,
+      registradoPor: contexto.usuarioId,
+      mesReferencia: contexto.mesReferencia,
+      data: contexto.data,
+      categoriaId,
+    },
+    // O aporte também nasce do modelo: o plano do mês o conta como "lançado".
+    (tx, transacao) => tx.transacoes.create({ ...transacao, templateId: template.id }),
+  );
 }
 
 function comTipo(

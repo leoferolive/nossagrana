@@ -1,12 +1,22 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 
 import { Target } from 'lucide-react';
 
+import { CabecalhoDetalhe } from '../components/cabecalho-detalhe';
 import { ErrorBanner } from '../components/error-banner';
-import { FirstTimeTour } from '../components/first-time-tour';
+import { CAMINHOS } from '../routes/caminhos';
 import { coreFinanceiroService, categoriaService } from '../services/core-financeiro.service';
-import { getCurrentMonth } from '../utils/date';
+import {
+  formatMesCurto,
+  formatMesLabel,
+  getCurrentMonth,
+  mesDoEnderecoAteOCorrente,
+  nomeDoMes,
+} from '../utils/date';
 import { formatBRL } from '../utils/formatting';
+import { CAMPO_CLASSES } from '../components/ui/campo-classes';
+import { IconAdicionar } from '../components/icons';
 
 interface OrcamentoItem {
   id: string;
@@ -22,7 +32,6 @@ interface OrcamentoItem {
 
 interface OrcamentoPageProps {
   familiaId: string;
-  onBack: () => void;
 }
 
 const statusColor: Record<string, string> = {
@@ -37,7 +46,12 @@ const statusTextColor: Record<string, string> = {
   exceeded: 'text-danger',
 };
 
-export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
+export const OrcamentoPage = ({ familiaId }: OrcamentoPageProps) => {
+  // O mês vem do endereço (o aviso do Início de um mês passado leva `?mes=`); ausente, inválido ou futuro vale o corrente.
+  const [params] = useSearchParams();
+  const mes = mesDoEnderecoAteOCorrente(params.get('mes'));
+  // Gravar vigora a partir do mês corrente: vendo outro mês, a tela só informa.
+  const somenteLeitura = mes !== getCurrentMonth();
   const [orcamentos, setOrcamentos] = useState<OrcamentoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -54,7 +68,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
     setLoading(true);
     setErro(null);
     try {
-      const result = await coreFinanceiroService.getOrcamentos(familiaId);
+      const result = await coreFinanceiroService.getOrcamentos(familiaId, mes);
       const items = result.orcamentos as OrcamentoItem[];
       setOrcamentos(items);
       await loadCategoriasDisponiveis(items.map((o) => o.categoriaId));
@@ -80,7 +94,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
   useEffect(() => {
     void loadOrcamentos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familiaId]);
+  }, [familiaId, mes]);
 
   const handleOpenAddForm = () => {
     setShowAddForm(true);
@@ -125,61 +139,38 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg">
+      <div className="flex min-h-full items-center justify-center bg-bg">
         <p className="text-text-muted">Carregando...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg">
-      <FirstTimeTour
-        tourKey="orcamento"
-        steps={[
-          {
-            icon: '🎯',
-            title: 'Orçamento mensal',
-            description:
-              'Defina quanto deseja gastar no máximo por categoria. O controle ajuda a evitar surpresas no fim do mês.',
-          },
-          {
-            icon: '📊',
-            title: 'Barra de progresso',
-            description:
-              'A barra muda de cor: verde = dentro do limite, amarelo = 80% usado, vermelho = estourou.',
-          },
-          {
-            icon: '✏️',
-            title: 'Ajustar limites',
-            description:
-              'Toque em "Editar limite" para alterar o valor. A mudança vale a partir de agora e o histórico anterior é preservado.',
-          },
-        ]}
+    <div className="flex min-h-full flex-col bg-bg">
+      <CabecalhoDetalhe
+        titulo="Limites por categoria"
+        origem={CAMINHOS.planejar}
+        subtitulo={
+          mes !== getCurrentMonth()
+            ? `Limites de ${formatMesLabel(mes)}`
+            : orcamentos.length > 0 && orcamentos[0].vigenciaInicio
+              ? `Vigente desde ${formatMesCurto(orcamentos[0].vigenciaInicio)}`
+              : undefined
+        }
       />
-      <header className="flex items-center gap-3 border-b border-border px-4 py-4">
-        <button
-          type="button"
-          aria-label="Voltar"
-          onClick={onBack}
-          className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-text-muted hover:bg-surface"
-        >
-          ← Voltar
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-text">Orçamento Mensal</h1>
-          {orcamentos.length > 0 && orcamentos[0].vigenciaInicio && (
-            <p className="text-xs text-text-muted">
-              Vigente desde{' '}
-              {new Date(orcamentos[0].vigenciaInicio + '-01').toLocaleDateString('pt-BR', {
-                month: 'short',
-                year: 'numeric',
-              })}
-            </p>
-          )}
-        </div>
-      </header>
 
       <ErrorBanner error={erro} />
+      {somenteLeitura && (
+        <p className="mx-4 mt-3 flex flex-wrap items-center gap-x-2 text-sm text-text-muted">
+          <span>{`Limites de ${nomeDoMes(mes)}, só leitura. Para mudar, volte ao mês atual.`}</span>
+          <Link
+            to={CAMINHOS.limites}
+            className="inline-flex min-h-11 items-center font-extrabold text-success underline"
+          >
+            Ir para o mês atual
+          </Link>
+        </p>
+      )}
       <div className="flex flex-1 flex-col gap-4 p-4">
         {/* Formulário de adicionar categoria */}
         {showAddForm && (
@@ -195,7 +186,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
                   aria-label="Categoria"
                   value={addCategoriaId}
                   onChange={(e) => setAddCategoriaId(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                  className={CAMPO_CLASSES}
                 >
                   <option value="">Selecione...</option>
                   {categoriasDisponiveis.map((c) => (
@@ -217,7 +208,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
                   placeholder="Ex: 500.00"
                   value={addValorLimite}
                   onChange={(e) => setAddValorLimite(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                  className={CAMPO_CLASSES}
                 />
               </div>
               <div className="flex gap-2">
@@ -252,23 +243,26 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
                 dentro do planejado.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleOpenAddForm}
-              className="rounded-lg bg-success px-6 py-2.5 text-sm font-semibold text-white hover:bg-success-strong"
-            >
-              Configurar Orçamento
-            </button>
-          </div>
-        ) : orcamentos.length === 0 ? null : (
-          <>
-            {!showAddForm && (
+            {!somenteLeitura && (
               <button
                 type="button"
                 onClick={handleOpenAddForm}
-                className="self-start rounded-lg border border-dashed border-border px-4 py-2 text-sm text-text-muted transition hover:border-success hover:text-success"
+                className="rounded-lg bg-success px-6 py-2.5 text-sm font-semibold text-white hover:bg-success-strong"
               >
-                + Adicionar Categoria
+                Configurar Orçamento
+              </button>
+            )}
+          </div>
+        ) : orcamentos.length === 0 ? null : (
+          <>
+            {!showAddForm && !somenteLeitura && (
+              <button
+                type="button"
+                onClick={handleOpenAddForm}
+                className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-dashed border-border px-4 py-2 text-sm text-text-muted transition hover:border-success hover:text-success"
+              >
+                <IconAdicionar size={16} aria-hidden="true" />
+                Adicionar Categoria
               </button>
             )}
             {/* Mobile: cards com BudgetBar */}
@@ -293,7 +287,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
                     />
                   </div>
 
-                  {editingId === item.categoriaId ? (
+                  {somenteLeitura ? null : editingId === item.categoriaId ? (
                     <div className="flex items-center gap-2">
                       <label htmlFor={`limite-${item.categoriaId}`} className="sr-only">
                         Novo limite
@@ -306,7 +300,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
                         pattern="^\d+(\.\d{1,2})?$"
                         value={novoLimite}
                         onChange={(e) => setNovoLimite(e.target.value)}
-                        className="flex-1 rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                        className={`${CAMPO_CLASSES} flex-1`}
                       />
                       <button
                         type="button"
@@ -403,7 +397,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
                             </div>
                           </td>
                           <td className="px-4 py-3.5">
-                            {editingId === item.categoriaId ? (
+                            {somenteLeitura ? null : editingId === item.categoriaId ? (
                               <div className="flex items-center gap-2">
                                 <label
                                   htmlFor={`limite-desktop-${item.categoriaId}`}
@@ -418,7 +412,7 @@ export const OrcamentoPage = ({ familiaId, onBack }: OrcamentoPageProps) => {
                                   inputMode="decimal"
                                   value={novoLimite}
                                   onChange={(e) => setNovoLimite(e.target.value)}
-                                  className="w-24 rounded-lg border border-border bg-bg px-2 py-1 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+                                  className={`${CAMPO_CLASSES} !w-24`}
                                 />
                                 <button
                                   type="button"

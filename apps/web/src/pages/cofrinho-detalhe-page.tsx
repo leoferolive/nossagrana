@@ -1,31 +1,33 @@
 import { useEffect, useState } from 'react';
 
 import { BudgetBar } from '../components/charts/budget-bar';
+import { CabecalhoDetalhe } from '../components/cabecalho-detalhe';
+import { ErrorBanner } from '../components/error-banner';
 import { CofrinhoAporteModal } from '../components/cofrinho-aporte-modal';
 import { CofrinhoEncerrarModal } from '../components/cofrinho-encerrar-modal';
 import { CofrinhoModal } from '../components/cofrinho-modal';
 import { CofrinhoRetiradaModal } from '../components/cofrinho-retirada-modal';
+import { CAMINHOS } from '../routes/caminhos';
+import { useNavegacao } from '../routes/use-navegacao';
 import { cofrinhoService } from '../services/cofrinho.service';
 import { novaChaveIdempotencia } from '../services/idempotencia';
 import { useCofrinhoStore } from '../stores/cofrinho.store';
+import { formatDataBR } from '../utils/date';
 import { formatBRL } from '../utils/formatting';
+import { IconEntrada, IconSaida } from '../components/icons';
 
 interface CofrinhoDetalhePageProps {
   familiaId: string;
   cofrinhoId: string;
-  onBack: () => void;
-  onNavigate: (screen: string) => void;
 }
 
 type ModalAberto = 'aporte' | 'retirada' | 'encerrar' | 'editar' | null;
 
-export function CofrinhoDetalhePage({
-  familiaId,
-  cofrinhoId,
-  onBack,
-  onNavigate: _onNavigate,
-}: CofrinhoDetalhePageProps) {
-  const { cofrinhoSelecionado, carregando, fetchDetalhe } = useCofrinhoStore();
+export function CofrinhoDetalhePage({ familiaId, cofrinhoId }: CofrinhoDetalhePageProps) {
+  const { voltarPara } = useNavegacao();
+  const { cofrinhoSelecionado: ultimoDetalhe, carregando, erro, fetchDetalhe } = useCofrinhoStore();
+  // O id vem do endereço: o detalhe guardado na store pode ser de outro cofrinho.
+  const cofrinhoSelecionado = ultimoDetalhe?.cofrinho.id === cofrinhoId ? ultimoDetalhe : null;
   const [modalAberto, setModalAberto] = useState<ModalAberto>(null);
 
   useEffect(() => {
@@ -33,9 +35,18 @@ export function CofrinhoDetalhePage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familiaId, cofrinhoId]);
 
+  if (!carregando && erro && !cofrinhoSelecionado) {
+    return (
+      <div className="flex min-h-full flex-col bg-bg">
+        <CabecalhoDetalhe titulo="Cofrinho" origem={CAMINHOS.cofrinhos} />
+        <ErrorBanner error={erro} />
+      </div>
+    );
+  }
+
   if (carregando || !cofrinhoSelecionado) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg">
+      <div className="flex min-h-full items-center justify-center bg-bg">
         <p className="text-text-muted">Carregando...</p>
       </div>
     );
@@ -69,7 +80,7 @@ export function CofrinhoDetalhePage({
   const handleEncerrar = async (voltarAoSaldo: boolean) => {
     await cofrinhoService.encerrar(familiaId, cofrinhoId, { voltarAoSaldo });
     void fetchDetalhe(familiaId, cofrinhoId);
-    onBack();
+    voltarPara(CAMINHOS.cofrinhos);
   };
 
   const handleEditar = async (payload: {
@@ -94,26 +105,13 @@ export function CofrinhoDetalhePage({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg">
-      {/* Back button */}
-      <div className="border-b border-border px-4 py-3">
-        <button
-          type="button"
-          aria-label="Voltar"
-          onClick={onBack}
-          className="text-sm font-medium text-primary transition hover:opacity-80"
-        >
-          &larr; Voltar
-        </button>
-      </div>
+    <div className="flex min-h-full flex-col bg-bg">
+      <CabecalhoDetalhe titulo={cofrinho.nome} origem={CAMINHOS.cofrinhos} />
 
       <div className="flex flex-1 flex-col gap-6 p-4">
-        {/* Header: emoji + nome + saldo + meta */}
+        {/* Resumo: emoji + saldo + meta (o nome fica no cabeçalho) */}
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            {cofrinho.emoji && <span className="text-3xl">{cofrinho.emoji}</span>}
-            <h1 className="text-xl font-bold text-text">{cofrinho.nome}</h1>
-          </div>
+          {cofrinho.emoji && <span className="text-3xl">{cofrinho.emoji}</span>}
 
           {cofrinho.descricao && <p className="text-sm text-text-muted">{cofrinho.descricao}</p>}
 
@@ -127,7 +125,7 @@ export function CofrinhoDetalhePage({
           )}
 
           {isEncerrado && (
-            <span className="inline-flex w-fit items-center rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-semibold text-danger">
+            <span className="inline-flex w-fit items-center rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-semibold text-danger">
               Encerrado
             </span>
           )}
@@ -149,7 +147,7 @@ export function CofrinhoDetalhePage({
             aria-label="Retirar"
             onClick={() => setModalAberto('retirada')}
             disabled={isEncerrado}
-            className="rounded-lg bg-warning px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+            className="rounded-lg border border-border-strong bg-panel px-4 py-2 text-sm font-semibold text-text transition hover:bg-surface disabled:opacity-50"
           >
             Retirar
           </button>
@@ -167,7 +165,7 @@ export function CofrinhoDetalhePage({
             aria-label="Encerrar"
             onClick={() => setModalAberto('encerrar')}
             disabled={isEncerrado}
-            className="rounded-lg border border-danger px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger/10 disabled:opacity-50"
+            className="rounded-lg border border-danger px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger-soft disabled:opacity-50"
           >
             Encerrar
           </button>
@@ -193,29 +191,29 @@ export function CofrinhoDetalhePage({
               </p>
               {aporteRecorrenteAtivo.dataFimRecorrencia && (
                 <p>
-                  Ate:{' '}
+                  Até:{' '}
                   <span className="font-semibold text-text">
-                    {new Date(aporteRecorrenteAtivo.dataFimRecorrencia).toLocaleDateString('pt-BR')}
+                    {formatDataBR(aporteRecorrenteAtivo.dataFimRecorrencia)}
                   </span>
                 </p>
               )}
             </div>
             <button
               type="button"
-              aria-label="Cancelar recorrencia"
+              aria-label="Cancelar recorrência"
               onClick={() => void handleCancelarRecorrente()}
-              className="mt-3 rounded-lg border border-danger px-3 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger/10"
+              className="mt-3 rounded-lg border border-danger px-3 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger-soft"
             >
-              Cancelar recorrencia
+              Cancelar recorrência
             </button>
           </div>
         )}
 
         {/* Movimentacoes list */}
         <div>
-          <h2 className="mb-3 text-sm font-bold text-text">Movimentacoes</h2>
+          <h2 className="mb-3 text-sm font-bold text-text">Movimentações</h2>
           {movimentacoes.length === 0 ? (
-            <p className="text-sm text-text-muted">Nenhuma movimentacao registrada.</p>
+            <p className="text-sm text-text-muted">Nenhuma movimentação registrada.</p>
           ) : (
             <div className="flex flex-col gap-2">
               {movimentacoes.map((mov) => {
@@ -226,9 +224,13 @@ export function CofrinhoDetalhePage({
                     className="flex items-center gap-3 rounded-lg border border-border bg-panel px-4 py-3"
                   >
                     <span
-                      className={`text-lg font-bold ${isAporte ? 'text-success' : 'text-danger'}`}
+                      className={`text-lg font-bold ${isAporte ? 'text-success' : 'text-text'}`}
                     >
-                      {isAporte ? '\u2191' : '\u2193'}
+                      {isAporte ? (
+                        <IconEntrada size={18} aria-hidden="true" />
+                      ) : (
+                        <IconSaida size={18} aria-hidden="true" />
+                      )}
                     </span>
                     <div className="flex flex-1 flex-col">
                       <span className="text-sm font-semibold text-text">

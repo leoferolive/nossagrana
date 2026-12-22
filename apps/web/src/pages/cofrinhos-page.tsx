@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react';
 
 import { BudgetBar } from '../components/charts/budget-bar';
+import { CabecalhoDetalhe } from '../components/cabecalho-detalhe';
 import { CofrinhoModal } from '../components/cofrinho-modal';
 import { ErrorBanner } from '../components/error-banner';
-import { FirstTimeTour } from '../components/first-time-tour';
+import { CAMINHOS, caminhoDoCofrinho } from '../routes/caminhos';
+import { useNavegacao } from '../routes/use-navegacao';
 import { cofrinhoService } from '../services/cofrinho.service';
 import { useCofrinhoStore } from '../stores/cofrinho.store';
 import { formatBRL } from '../utils/formatting';
+import { IconAdicionar, IconCofrinho } from '../components/icons';
 
 interface CofrinhosPageProps {
   familiaId: string;
-  onNavigate: (screen: string) => void;
-  onVerDetalhe: (cofrinhoId: string) => void;
 }
 
-export function CofrinhosPage({
-  familiaId,
-  onNavigate: _onNavigate,
-  onVerDetalhe,
-}: CofrinhosPageProps) {
+export function CofrinhosPage({ familiaId }: CofrinhosPageProps) {
+  const { irParaCaminho } = useNavegacao();
   const { cofrinhos, carregando, erro, fetchAll } = useCofrinhoStore();
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -40,49 +38,31 @@ export function CofrinhosPage({
 
   if (carregando) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg">
+      <div className="flex min-h-full items-center justify-center bg-bg">
         <p className="text-text-muted">Carregando...</p>
       </div>
     );
   }
 
-  const cofrinhosTourSteps = [
-    {
-      title: 'Bem-vindo aos Cofrinhos!',
-      description: 'Aqui você cria reservas para guardar dinheiro da família.',
-    },
-    {
-      title: 'Metas',
-      description: 'Defina uma meta opcional para acompanhar o progresso de cada cofrinho.',
-    },
-    {
-      title: 'Aportes',
-      description: 'Faça aportes manuais ou configure aportes automáticos mensais.',
-    },
-    {
-      title: 'Retiradas',
-      description: 'Retire quando precisar — você escolhe se o valor volta ao saldo ou não.',
-    },
-  ];
-
   return (
-    <div className="flex min-h-screen flex-col bg-bg">
-      <FirstTimeTour tourKey="cofrinhos" steps={cofrinhosTourSteps} />
-
-      {/* Header */}
-      <header className="flex items-center justify-between border-b border-border px-4 py-4">
-        <h1 className="text-xl font-bold text-text">Cofrinhos</h1>
-        {cofrinhos.length > 0 && (
-          <button
-            type="button"
-            aria-label="Novo Cofrinho"
-            onClick={() => setModalOpen(true)}
-            className="rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
-          >
-            + Novo Cofrinho
-          </button>
-        )}
-      </header>
+    <div className="flex min-h-full flex-col bg-bg">
+      <CabecalhoDetalhe
+        titulo="Cofrinhos"
+        origem={CAMINHOS.planejar}
+        acao={
+          cofrinhos.length > 0 && (
+            <button
+              type="button"
+              aria-label="Novo Cofrinho"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+            >
+              <IconAdicionar size={16} aria-hidden="true" />
+              Novo Cofrinho
+            </button>
+          )
+        }
+      />
 
       <ErrorBanner error={erro} />
 
@@ -90,7 +70,7 @@ export function CofrinhosPage({
         {cofrinhos.length === 0 ? (
           /* Empty State */
           <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16">
-            <div className="text-5xl">🐷</div>
+            <IconCofrinho size={48} aria-hidden="true" className="text-text-dim" />
             <p className="text-center text-sm text-text-muted">
               Sua família ainda não tem cofrinhos.
             </p>
@@ -115,7 +95,7 @@ export function CofrinhosPage({
                 <button
                   key={cofrinho.id}
                   type="button"
-                  onClick={() => onVerDetalhe(cofrinho.id)}
+                  onClick={() => irParaCaminho(caminhoDoCofrinho(cofrinho.id))}
                   className="flex flex-col gap-2 rounded-xl border border-border bg-panel p-4 text-left transition hover:border-primary/40 hover:shadow-soft"
                 >
                   {/* Emoji + Nome */}
@@ -134,7 +114,7 @@ export function CofrinhosPage({
 
                   {/* Badge "Meta atingida!" */}
                   {metaAtingida && (
-                    <span className="inline-flex w-fit items-center rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success">
+                    <span className="inline-flex w-fit items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-success">
                       Meta atingida!
                     </span>
                   )}

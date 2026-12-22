@@ -1,9 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildApp } from './app.js';
+import {
+  lerRefreshEmitido,
+  logarComCookie,
+  logoutComCookie,
+  refreshComCookie,
+} from './modules/auth/tests/sessao-cookie.js';
+import { buildAppComFamiliasInMemory } from './shared/familia-access/tests/verificador-acesso-familia.in-memory.js';
 
 describe('API health endpoint', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
 
   beforeAll(async () => {
     await app.ready();
@@ -67,10 +74,8 @@ describe('API health endpoint', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({
-      accessToken: expect.any(String),
-      refreshToken: expect.any(String),
-    });
+    expect(response.json()).toEqual({ accessToken: expect.any(String) });
+    expect(response.headers['set-cookie']).toContain('HttpOnly');
   });
 
   it('refreshes access token with refresh token', async () => {
@@ -84,24 +89,8 @@ describe('API health endpoint', () => {
       },
     });
 
-    const loginResponse = await app.inject({
-      method: 'POST',
-      url: '/api/auth/login',
-      payload: {
-        email: 'leo-refresh@example.com',
-        senha: 'password123',
-      },
-    });
-
-    const { refreshToken } = loginResponse.json() as { refreshToken: string };
-
-    const refreshResponse = await app.inject({
-      method: 'POST',
-      url: '/api/auth/refresh',
-      payload: {
-        refreshToken,
-      },
-    });
+    const loginResponse = await logarComCookie(app, 'leo-refresh@example.com', 'password123');
+    const refreshResponse = await refreshComCookie(app, lerRefreshEmitido(loginResponse) ?? '');
 
     expect(refreshResponse.statusCode).toBe(200);
     expect(refreshResponse.json()).toMatchObject({
@@ -120,46 +109,20 @@ describe('API health endpoint', () => {
       },
     });
 
-    const loginResponse = await app.inject({
-      method: 'POST',
-      url: '/api/auth/login',
-      payload: {
-        email: 'leo-logout@example.com',
-        senha: 'password123',
-      },
-    });
+    const loginResponse = await logarComCookie(app, 'leo-logout@example.com', 'password123');
+    const refreshToken = lerRefreshEmitido(loginResponse) ?? '';
 
-    const { refreshToken } = loginResponse.json() as { refreshToken: string };
-
-    const logoutResponse = await app.inject({
-      method: 'POST',
-      url: '/api/auth/logout',
-      payload: {
-        refreshToken,
-      },
-    });
+    const logoutResponse = await logoutComCookie(app, refreshToken);
 
     expect(logoutResponse.statusCode).toBe(204);
 
-    const refreshAfterLogoutResponse = await app.inject({
-      method: 'POST',
-      url: '/api/auth/refresh',
-      payload: {
-        refreshToken,
-      },
-    });
+    const refreshAfterLogoutResponse = await refreshComCookie(app, refreshToken);
 
     expect(refreshAfterLogoutResponse.statusCode).toBe(401);
   });
 
   it('rejects invalid refresh token on logout', async () => {
-    const logoutResponse = await app.inject({
-      method: 'POST',
-      url: '/api/auth/logout',
-      payload: {
-        refreshToken: 'invalid-token',
-      },
-    });
+    const logoutResponse = await logoutComCookie(app, 'invalid-token');
 
     expect(logoutResponse.statusCode).toBe(401);
     expect(logoutResponse.json()).toMatchObject({
@@ -242,7 +205,23 @@ describe('API health endpoint', () => {
     });
     expect(missingHeaderResponse.statusCode).toBe(400);
 
+    const familiaResponse = await app.inject({
+      method: 'POST',
+      url: '/api/familias',
+      headers: { authorization: `Bearer ${accessToken}` },
+      payload: { nome: 'Familia Escopo' },
+    });
+    const familiaId = familiaResponse.json().familia.id as string;
+
     const validHeaderResponse = await app.inject({
+      method: 'GET',
+      url: '/api/auth/familia-context',
+      headers: { authorization: `Bearer ${accessToken}`, 'x-familia-id': familiaId },
+    });
+    expect(validHeaderResponse.statusCode).toBe(200);
+    expect(validHeaderResponse.json()).toMatchObject({ familiaId });
+
+    const familiaAlheiaResponse = await app.inject({
       method: 'GET',
       url: '/api/auth/familia-context',
       headers: {
@@ -250,10 +229,7 @@ describe('API health endpoint', () => {
         'x-familia-id': '11111111-1111-1111-1111-111111111111',
       },
     });
-    expect(validHeaderResponse.statusCode).toBe(200);
-    expect(validHeaderResponse.json()).toMatchObject({
-      familiaId: '11111111-1111-1111-1111-111111111111',
-    });
+    expect(familiaAlheiaResponse.statusCode).toBe(403);
   });
 
   it('creates a family for authenticated user', async () => {
@@ -530,6 +506,34 @@ describe('API health endpoint', () => {
         status: 'pendente',
       },
     });
+  });
+
+  it('responds 404 when requesting to join a non-existent or deleted family', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: {
+        nome: 'Solicitante Orfao',
+        email: 'requester-family-missing@example.com',
+        senha: 'password123',
+      },
+    });
+    const loginResponse = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: 'requester-family-missing@example.com', senha: 'password123' },
+    });
+    const { accessToken } = loginResponse.json() as { accessToken: string };
+
+    const requestResponse = await app.inject({
+      method: 'POST',
+      url: '/api/familias/solicitar',
+      headers: { authorization: `Bearer ${accessToken}` },
+      payload: { familiaId: '00000000-0000-4000-8000-000000000000' },
+    });
+
+    expect(requestResponse.statusCode).toBe(404);
+    expect(requestResponse.json()).toEqual({ message: 'Familia nao encontrada' });
   });
 
   it('lists pending join requests for admin user', async () => {
@@ -1318,7 +1322,7 @@ describe('API health endpoint', () => {
 // ─── Métodos de Pagamento ────────────────────────────────────────────────────
 
 describe('métodos de pagamento routes', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
 
   beforeAll(async () => {
     await app.ready();
@@ -1413,7 +1417,7 @@ describe('métodos de pagamento routes', () => {
 // ─── Transações ──────────────────────────────────────────────────────────────
 
 describe('transacao routes', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
 
   beforeAll(async () => {
     await app.ready();
@@ -1655,9 +1659,9 @@ describe('transacao routes', () => {
 });
 
 describe('Dashboard routes', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
   let accessToken: string;
-  const familiaId = '00000000-0000-0000-0000-000000000001';
+  let familiaId: string;
 
   beforeAll(async () => {
     await app.ready();
@@ -1672,6 +1676,13 @@ describe('Dashboard routes', () => {
       payload: { email: 'dash@example.com', senha: 'password123' },
     });
     accessToken = loginRes.json().accessToken;
+    const familiaRes = await app.inject({
+      method: 'POST',
+      url: '/api/familias',
+      headers: { authorization: `Bearer ${accessToken}` },
+      payload: { nome: 'Familia Dash' },
+    });
+    familiaId = familiaRes.json().familia.id;
   });
 
   afterAll(() => app.close());
@@ -1703,20 +1714,6 @@ describe('Dashboard routes', () => {
     expect(body.mesAnterior).toBeNull();
   });
 
-  it('GET /api/dashboard/graficos retorna estrutura correta', async () => {
-    const res = await app.inject({
-      method: 'GET',
-      url: '/api/dashboard/graficos?mesReferencia=2026-03',
-      headers: { authorization: `Bearer ${accessToken}`, 'x-familia-id': familiaId },
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body).toHaveProperty('distribuicaoCategorias');
-    expect(body).toHaveProperty('evolucaoDiaria');
-    expect(Array.isArray(body.distribuicaoCategorias)).toBe(true);
-    expect(body.evolucaoDiaria).toHaveLength(31); // Março tem 31 dias
-  });
-
   it('GET /api/dashboard/orcamento sem orçamentos retorna []', async () => {
     const res = await app.inject({
       method: 'GET',
@@ -1729,7 +1726,7 @@ describe('Dashboard routes', () => {
 });
 
 describe('Orcamento routes', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
   let accessToken: string;
   let familiaId: string;
   let categoriaId: string;
@@ -1818,7 +1815,7 @@ describe('Orcamento routes', () => {
 });
 
 describe('Relatorio routes', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
   let accessToken: string;
   let familiaId: string;
 
@@ -1888,7 +1885,7 @@ describe('Relatorio routes', () => {
 });
 
 describe('Fatura routes', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
   let accessToken: string;
   let familiaId: string;
   let metodoPagamentoId: string;
@@ -2067,7 +2064,7 @@ describe('Admin routes', () => {
 });
 
 describe('Historico routes', () => {
-  const app = buildApp();
+  const app = buildAppComFamiliasInMemory();
   let accessToken: string;
   let familiaId: string;
 

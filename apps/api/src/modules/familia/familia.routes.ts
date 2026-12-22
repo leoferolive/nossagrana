@@ -28,7 +28,8 @@ import {
   NoopFamiliaLifecyclePublisher,
   type FamiliaLifecyclePublisher,
 } from '../../shared/familia-lifecycle/familia-lifecycle.events.js';
-import { DrizzleFamiliaRepository, InMemoryFamiliaRepository } from './familia.repository.js';
+import { repositoriosInMemoryDe } from '../../shared/repositorios-in-memory.js';
+import { DrizzleFamiliaRepository } from './familia.repository.js';
 import {
   familiaBuscarSchema,
   familiaCreateInviteSchema,
@@ -58,10 +59,13 @@ import {
   SelfMemberRemovalError,
 } from './familia.service.js';
 
-const defaultFamiliaService = (lifecycle: FamiliaLifecyclePublisher): FamiliaService => {
+const defaultFamiliaService = (
+  fastify: FastifyInstance,
+  lifecycle: FamiliaLifecyclePublisher,
+): FamiliaService => {
   if (env.NODE_ENV === 'test') {
     return new FamiliaService(
-      new InMemoryFamiliaRepository(),
+      repositoriosInMemoryDe(fastify).familias,
       new InMemoryCategoriaRepository(),
       new InMemoryTemplateTransacaoRepository(),
       lifecycle,
@@ -87,7 +91,7 @@ const lifecyclePublisherDe = (fastify: FastifyInstance): FamiliaLifecyclePublish
 };
 
 export const familiaRoutes: FastifyPluginAsync = async (fastify) => {
-  const familiaService = defaultFamiliaService(lifecyclePublisherDe(fastify));
+  const familiaService = defaultFamiliaService(fastify, lifecyclePublisherDe(fastify));
 
   fastify.get(
     '/familias/minhas',
@@ -221,18 +225,26 @@ export const familiaRoutes: FastifyPluginAsync = async (fastify) => {
       schema: familiaRequestJoinSchema,
     },
     async (request, reply) => {
-      const payload = familiaRequestJoinRequestSchema.parse(request.body);
-      const solicitacao = await familiaService.requestJoin({
-        familiaId: payload.familiaId,
-        usuarioId: request.user.sub,
-      });
+      try {
+        const payload = familiaRequestJoinRequestSchema.parse(request.body);
+        const solicitacao = await familiaService.requestJoin({
+          familiaId: payload.familiaId,
+          usuarioId: request.user.sub,
+        });
 
-      return reply.code(201).send({
-        solicitacao: {
-          ...solicitacao,
-          solicitadoEm: solicitacao.solicitadoEm.toISOString(),
-        },
-      });
+        return reply.code(201).send({
+          solicitacao: {
+            ...solicitacao,
+            solicitadoEm: solicitacao.solicitadoEm.toISOString(),
+          },
+        });
+      } catch (error) {
+        if (error instanceof FamiliaNotFoundError) {
+          return reply.code(404).send({ message: error.message });
+        }
+
+        throw error;
+      }
     },
   );
 

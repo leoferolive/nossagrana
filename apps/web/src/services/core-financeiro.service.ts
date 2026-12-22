@@ -5,7 +5,6 @@ import type {
   CategoriaListResponse,
   CategoriaUpdateRequest,
   CategoriaUpdateResponse,
-  DashboardGraficosResponse,
   DashboardOrcamentoResponse,
   DashboardResumoResponse,
   FaturaResponse,
@@ -32,6 +31,8 @@ import type {
   TransacaoResponse,
   TransacaoUpdateRequest,
 } from '@nossagrana/types';
+
+import { useAuthSessionStore } from '../stores/auth-session.store';
 
 import { ApiClient } from './api-client';
 import { cabecalhoIdempotencia } from './idempotencia';
@@ -199,16 +200,6 @@ export class DashboardService {
     });
   }
 
-  async getDashboardGraficos(
-    familiaId: string,
-    mesReferencia?: string,
-  ): Promise<DashboardGraficosResponse> {
-    const qs = mesReferencia ? `?mesReferencia=${mesReferencia}` : '';
-    return this.api.request<DashboardGraficosResponse>(`/api/dashboard/graficos${qs}`, {
-      headers: familiaHeader(familiaId),
-    });
-  }
-
   async getDashboardOrcamento(
     familiaId: string,
     mesReferencia?: string,
@@ -331,30 +322,11 @@ export class DashboardService {
 
 // ─── Singleton ─────────────────────────────────────────────────────────────────
 
-const AUTH_STORAGE_KEY = 'nossagrana.auth.session';
-
-const readStoredSession = (): { accessToken?: string; refreshToken?: string } => {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as { accessToken?: string; refreshToken?: string }) : {};
-  } catch {
-    return {};
-  }
-};
-
 const lazyApiClient = new ApiClient({
   baseUrl: typeof import.meta !== 'undefined' ? (import.meta.env.VITE_API_URL ?? '') : '',
-  getAccessToken: () => readStoredSession().accessToken ?? null,
-  getRefreshToken: () => readStoredSession().refreshToken ?? null,
-  setAccessToken: (token: string) => {
-    const session = readStoredSession();
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ ...session, accessToken: token }));
-  },
-  setRefreshToken: (token: string) => {
-    const session = readStoredSession();
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ ...session, refreshToken: token }));
-  },
-  clearSession: () => localStorage.removeItem(AUTH_STORAGE_KEY),
+  getAccessToken: () => useAuthSessionStore.getState().accessToken,
+  setAccessToken: (token) => useAuthSessionStore.getState().atualizarAccessToken(token),
+  clearSession: () => useAuthSessionStore.getState().encerrarSessao(),
 });
 
 export const coreFinanceiroService = new DashboardService(lazyApiClient);

@@ -1,4 +1,5 @@
 import {
+  CATEGORIA_PADRAO_LAZER,
   CATEGORIA_SISTEMA_COFRINHO,
   CATEGORIAS_PADRAO_DESPESA,
   CATEGORIAS_PADRAO_RECEITA,
@@ -128,6 +129,8 @@ export class FamiliaService {
             nome,
             tipo: 'despesa',
             criadoPor: input.usuarioId,
+            // O plano do mês acha a categoria de lazer pelo papel, não pelo nome.
+            ...(nome === CATEGORIA_PADRAO_LAZER ? { papel: 'lazer' as const } : {}),
           }),
         ),
       ]);
@@ -203,10 +206,12 @@ export class FamiliaService {
   }
 
   async requestJoin(input: RequestFamiliaJoinInput) {
-    return this.familiaRepository.requestJoin({
+    const solicitacao = await this.familiaRepository.requestJoin({
       familiaId: input.familiaId,
       usuarioId: input.usuarioId,
     });
+    if (!solicitacao) throw new FamiliaNotFoundError();
+    return solicitacao;
   }
 
   async listPendingJoinRequests(input: { familiaId: string; usuarioId: string }) {

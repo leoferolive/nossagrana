@@ -132,7 +132,8 @@ function linhaValida(tabela: Tabela, f: FamiliaSemeada): Record<string, unknown>
       familia_id: f.familiaId,
       categoria_id: f.categoriaId,
       valor_limite: '100.00',
-      vigencia_inicio: '2026-09',
+      // Único por chamada: o índice orcamento_categoria_vigencia_uq (0015) barra a repetição.
+      vigencia_inicio: `2100-${randomUUID()}`,
       criado_por: f.usuarioId,
     },
     templates_transacao: {
@@ -253,9 +254,14 @@ describe('FKs compostas (id, familia_id) no PostgreSQL', () => {
         AND a.attname NOT IN ('criado_por', 'registrado_por')
       ORDER BY 1, 2`;
 
-    expect(fks.map((fk) => fk.constraint).sort()).toEqual(
-      FKS_COMPOSTAS.map((fk) => fk.constraint).sort(),
-    );
+    // A FK do modelo de origem (Entrega 4) é composta como as demais, mas o
+    // cenário de FKS_COMPOSTAS não a cobre; o isolamento dela está em
+    // plano-mes-schema.pg.test.ts.
+    const esperadas = [
+      ...FKS_COMPOSTAS.map((fk) => fk.constraint),
+      'transacoes_template_familia_fk',
+    ];
+    expect(fks.map((fk) => fk.constraint).sort()).toEqual(esperadas.sort());
   });
 
   it('ao excluir a transação pai, desvincula as filhas (SET NULL só em transacao_pai_id)', async () => {

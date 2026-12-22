@@ -39,7 +39,13 @@ describe('database schema', () => {
   it('defines usuario_familia table with required columns', () => {
     const columns = getTableColumns(usuarioFamilia);
 
-    expect(Object.keys(columns)).toEqual(['usuarioId', 'familiaId', 'role', 'dataEntrada']);
+    expect(Object.keys(columns)).toEqual([
+      'usuarioId',
+      'familiaId',
+      'role',
+      'dataEntrada',
+      'direitoLazer',
+    ]);
     expect(columns.usuarioId.notNull).toBe(true);
     expect(columns.familiaId.notNull).toBe(true);
     expect(columns.role.notNull).toBe(true);
@@ -96,6 +102,7 @@ describe('database schema', () => {
       'tipo',
       'ativo',
       'sistema',
+      'papel',
       'criadoPor',
       'criadoEm',
     ]);
@@ -110,14 +117,14 @@ describe('database schema', () => {
   });
 
   it('defines categorias padrao for seed', () => {
-    expect(CATEGORIAS_PADRAO_RECEITA).toEqual(['Salario', 'Bonus', 'Investimentos', 'Outros']);
+    expect(CATEGORIAS_PADRAO_RECEITA).toEqual(['Salário', 'Bônus', 'Investimentos', 'Outros']);
     expect(CATEGORIAS_PADRAO_DESPESA).toEqual([
       'Moradia',
-      'Alimentacao',
+      'Alimentação',
       'Transporte',
-      'Saude',
+      'Saúde',
       'Lazer',
-      'Educacao',
+      'Educação',
       'Assinaturas',
       'Compras',
       'Outros',
@@ -171,6 +178,9 @@ describe('database schema', () => {
       'valorParcela',
       'transacaoPaiId',
       'cofrinhoId',
+      'lazerDeUsuarioId',
+      'lazerDaFamilia',
+      'templateId',
       'criadoEm',
       'atualizadoEm',
     ]);

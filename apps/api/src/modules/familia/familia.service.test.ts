@@ -51,12 +51,24 @@ describe('FamiliaService', () => {
     expect(categorias).toHaveLength(expectedTotal);
 
     const nomes = categorias.map((c) => c.nome);
-    expect(nomes).toContain('Salario');
+    expect(nomes).toContain('Salário');
     expect(nomes).toContain('Moradia');
     expect(nomes).toContain(CATEGORIA_SISTEMA_COFRINHO);
 
     const cofrinho = categorias.find((c) => c.nome === CATEGORIA_SISTEMA_COFRINHO);
     expect(cofrinho?.sistema).toBe(true);
+  });
+
+  it('marca a categoria "Lazer" da família nova com o papel de lazer', async () => {
+    const familiaRepository = buildRepository();
+    const categoriaRepository = new InMemoryCategoriaRepository();
+    const service = new FamiliaService(familiaRepository, categoriaRepository);
+
+    await service.create({ nome: 'Familia Teste', usuarioId: 'u1' });
+
+    const categorias = await categoriaRepository.listByFamiliaId({ familiaId: 'f1' });
+    const comPapel = categorias.filter((c) => c.papel === 'lazer');
+    expect(comPapel.map((c) => `${c.nome}:${c.tipo}`)).toEqual(['Lazer:despesa']);
   });
 
   it('seeds default templates when creating a family', async () => {
@@ -89,6 +101,15 @@ describe('FamiliaService', () => {
         usuarioId: 'u1',
       }),
     ).rejects.toBeInstanceOf(ForbiddenFamiliaInviteError);
+  });
+
+  it('requestJoin lança FamiliaNotFoundError quando a família não existe ou foi excluída', async () => {
+    const repository = buildRepository({ requestJoin: vi.fn().mockResolvedValue(null) });
+    const service = new FamiliaService(repository);
+
+    await expect(
+      service.requestJoin({ familiaId: 'f-excluida', usuarioId: 'u1' }),
+    ).rejects.toBeInstanceOf(FamiliaNotFoundError);
   });
 
   it('throws when reviewed request is not found', async () => {

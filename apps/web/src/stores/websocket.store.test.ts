@@ -13,11 +13,6 @@ vi.stubGlobal(
   vi.fn(() => mockWs),
 );
 
-const mockFetchAll = vi.fn();
-vi.mock('./dashboard.store', () => ({
-  useDashboardStore: { getState: () => ({ fetchAll: mockFetchAll }) },
-}));
-
 const mockEmitirTicket = vi.hoisted(() => vi.fn());
 vi.mock('../services/ws-ticket.service', () => ({
   wsTicketService: { emitir: mockEmitirTicket },
@@ -25,6 +20,7 @@ vi.mock('../services/ws-ticket.service', () => ({
 
 import { act, renderHook } from '@testing-library/react';
 import { ApiError } from '../services/api-client';
+import { useTransacaoStore } from './transacao.store';
 import { useWebSocketStore } from './websocket.store';
 
 let contadorDeTickets = 0;
@@ -100,7 +96,8 @@ describe('useWebSocketStore', () => {
     expect(result.current.status).toBe('connecting');
   });
 
-  it('mensagem transacao:alterada chama fetchAll', async () => {
+  it('mensagem transacao:alterada sinaliza a mudança para as telas recarregarem', async () => {
+    const versaoAntes = useTransacaoStore.getState().versao;
     const { result } = renderHook(() => useWebSocketStore());
     await conectar(result);
 
@@ -114,7 +111,7 @@ describe('useWebSocketStore', () => {
     });
 
     expect(result.current.status).toBe('connected');
-    expect(mockFetchAll).toHaveBeenCalledWith('f1');
+    expect(useTransacaoStore.getState().versao).toBe(versaoAntes + 1);
   });
 
   it('disconnect fecha socket e limpa estado', async () => {

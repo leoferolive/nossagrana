@@ -1,5 +1,5 @@
 import { adicionarDias, adicionarMeses } from '../../utils/date.js';
-import { calcularMesReferencia } from './mes-referencia.service.js';
+import { calcularMesReferencia } from '@nossagrana/types';
 import type { CreateTransacaoInput, RegistrarTransacaoInput } from './transacao.types.js';
 
 /** Maximo de recorrencias quando ha data fim definida */
@@ -48,13 +48,23 @@ function lancamentoEm(input: RegistrarTransacaoInput, data: string): CreateTrans
     mesReferencia: mesReferenciaDe(input, data),
     metodoPagamentoId: input.metodoPagamentoId ?? null,
     usuarioRegistrouId: input.usuarioRegistrouId,
+    lazerDeUsuarioId: input.lazerDeUsuarioId ?? null,
+    lazerDaFamilia: input.lazerDaFamilia ?? false,
   };
 }
 
 function planejarParcelado(input: RegistrarTransacaoInput, numeroParcelas: number): PlanoRegistro {
   const valorParcela = calcularValorParcela(input.valor, numeroParcelas);
   const parcela = { parcelado: true, numeroParcelas, valorTotal: input.valor, valorParcela };
-  const pai = { ...lancamentoEm(input, input.data), ...parcela, parcelaAtual: 1 };
+  // O pai é a parcela 1 e vale a parcela, como as filhas: os totais (dashboard,
+  // orçamento, fatura, histórico) somam `valor`. O total da compra fica em
+  // `valorTotal`.
+  const pai = {
+    ...lancamentoEm(input, input.data),
+    ...parcela,
+    valor: valorParcela,
+    parcelaAtual: 1,
+  };
   // Parcelas 2..N: a 1ª é o próprio pai
   const filhas = Array.from({ length: numeroParcelas - 1 }, (_, indice) => ({
     ...lancamentoEm(input, adicionarMeses(input.data, indice + 1)),

@@ -1,3 +1,5 @@
+import { getTodayLocalISO } from './date';
+
 interface VoiceParseResult {
   tipo: 'receita' | 'despesa' | null;
   valor: string | null;
@@ -216,10 +218,16 @@ function extractValor(text: string): { valor: string | null; matched: string[] }
   return { valor: null, matched };
 }
 
+/** Hoje em São Paulo ao meio-dia (data local do aparelho), para somar dias sem virar o dia. */
+function meioDiaDeHoje(): Date {
+  const [ano, mes, dia] = getTodayLocalISO().split('-').map(Number);
+  return new Date(ano, mes - 1, dia, 12);
+}
+
 function extractData(text: string): { data: string | null; matched: string[] } {
   const lower = text.toLowerCase();
   const matched: string[] = [];
-  const now = new Date();
+  const now = meioDiaDeHoje();
 
   // Check "anteontem" before "ontem" to avoid substring issues
   if (lower.includes('anteontem')) {

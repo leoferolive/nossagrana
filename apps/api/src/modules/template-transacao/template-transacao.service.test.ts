@@ -135,6 +135,40 @@ describe('TemplateTransacaoService', () => {
       });
     });
 
+    it('grava o modelo de origem no lançamento e no aporte (plano do mês)', async () => {
+      const cofrinhoId = await cofrinhoAtivo();
+      const luz = await service.create({
+        familiaId: 'f1',
+        nome: 'Luz',
+        tipo: 'despesa',
+        categoriaId: 'c1',
+        criadoPor: 'u1',
+      });
+      const fundo = await service.create({
+        familiaId: 'f1',
+        nome: 'Fundo',
+        tipo: 'despesa',
+        cofrinhoId,
+        criadoPor: 'u1',
+      });
+
+      await service.aplicar({
+        familiaId: 'f1',
+        usuarioId: 'u1',
+        mesReferencia: '2026-03',
+        itens: [
+          { templateId: luz.id, valor: '100.00' },
+          { templateId: fundo.id, valor: '50.00' },
+        ],
+      });
+
+      const gravadas = await transacoesDe();
+      const origemPorDescricao = Object.fromEntries(
+        gravadas.map((t) => [t.descricao, t.templateId]),
+      );
+      expect(origemPorDescricao).toEqual({ Luz: luz.id, Fundo: fundo.id });
+    });
+
     it('aporta pelo fluxo atômico do cofrinho para templates com cofrinhoId', async () => {
       const cofrinhoId = await cofrinhoAtivo();
       const t = await service.create({

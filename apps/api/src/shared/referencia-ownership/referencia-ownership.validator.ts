@@ -13,6 +13,7 @@ export const ROTULO_ENTIDADE: Record<EntidadeReferenciada, string> = {
   metodoPagamento: 'método de pagamento',
   cofrinho: 'cofrinho',
   transacao: 'transação',
+  membro: 'membro da família',
 };
 
 /**
@@ -58,7 +59,7 @@ export class ReferenciaOwnershipValidator implements ReferenciaOwnershipChecker 
   constructor(private readonly repository: ReferenciaOwnershipRepository) {}
 
   async validar(referencias: ReferenciasFinanceiras): Promise<void> {
-    const { familiaId, categoria, metodoPagamento, cofrinho } = referencias;
+    const { familiaId, categoria, metodoPagamento, cofrinho, membro } = referencias;
     if (categoria) await this.validarCategoria(familiaId, categoria);
     if (metodoPagamento) {
       const found = await this.repository.findMetodoPagamento({ familiaId, ...metodoPagamento });
@@ -67,6 +68,10 @@ export class ReferenciaOwnershipValidator implements ReferenciaOwnershipChecker 
     if (cofrinho) {
       const found = await this.repository.findCofrinho({ familiaId, ...cofrinho });
       exigirExistenteEAtiva('cofrinho', familiaId, cofrinho, found);
+    }
+    if (membro) {
+      const found = await this.repository.findMembro({ familiaId, ...membro });
+      exigirExistenteEAtiva('membro', familiaId, membro, found);
     }
   }
 

@@ -27,7 +27,6 @@ export const LoginPage = ({ onOpenSignUp, onLoginSuccess }: LoginPageProps) => {
       const response = await authService.login({ email, senha });
       login({
         accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
         familiaIdAtiva: '',
       });
       const minhasRes = await familiaService.listarMinhas();
@@ -85,7 +84,7 @@ export const LoginPage = ({ onOpenSignUp, onLoginSuccess }: LoginPageProps) => {
         <button
           type="submit"
           disabled={carregando}
-          className="w-full rounded-lg bg-success px-4 py-2.5 font-semibold text-white transition hover:bg-success-strong focus:outline-none focus:ring-2 focus:ring-success/40 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg bg-success px-4 py-2.5 font-semibold text-white transition hover:bg-success-strong focus:outline-none focus:ring-2 focus:ring-success disabled:cursor-not-allowed disabled:opacity-60"
         >
           {carregando ? 'Entrando...' : 'Entrar'}
         </button>
